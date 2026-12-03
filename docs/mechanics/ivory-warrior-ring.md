@@ -105,7 +105,7 @@ agrees with what we measured; the second shows slot 22 had no name.
 | **L41** session 1 (RPCS3, LLVM) | 25 Nov | PS3 Scholar BLUS31528 | character made; an RPCS3 patch tags every player hit record with 59 / 167 | the patch runs: an enemy's guard broke on the first blocked hit every time (+590) | Appendix A |
 | **L41** session 2 (RPCS3 interpreter + GDB) | 25 Nov | PS3 Scholar | three breakpoint sweeps on loads and copies of the record | the tag followed into the damage struct and the hit message; the reader found by reading the damage struct's other users (section 6) | `data\ivory_trace_*.jsonl` |
 | Review and AI council (desk) | 26 Nov | PS3 and PC code | every test, code read and claim re-checked; new code read; three outside reviewers | the code reading holds; wording fixed; tests ranked (section 8) | `Archive\Research\DS2 Scholar PC\review\2026-11-26-ivory\` |
-| **L43**, two-machine version (R0-R6) | 3 Dec | PC Scholar 1.0.3.0 + Seamless Co-op v0.0.8 | a real player blocks; the attacker's slots set by hand | slot 22 live for a blocking player; category 2 read live (section 4) | `Testing\L43 Ivory ring slot 22 forced category\logs` |
+| **L43**, two-machine version (R0-R6) | 3 Dec | PC Scholar 1.0.3.0 + Seamless Co-op v0.0.8 | a real player blocks; the attacker's slots set by hand | slot 22 live for a blocking player; category 2 read live (section 4) | `Testing\Completed\L43 Ivory ring slot 22 forced category\logs` |
 | L41 branch check | not run | PS3 Scholar | stop in the reader, normal hit then category forced to 2 | optional now (section 9) | `Testing\L41 Ivory ring PS3 branch check` |
 | L42 PC leftovers | not run | PC Scholar | guard break, stagger and riposte with slot 22 raised | waits for a forced category (section 9) | `Testing\L42 Ivory ring slot 22 PC leftovers` |
 | Forced-category check (L43 as first planned) | not run | PC Scholar | write an enemy's category byte, then hit it | not needed after the two-machine run; kept for L42 (Appendix B) | n/a |
@@ -219,7 +219,7 @@ rows.
 ## 4. L43: a real player blocks (PC, two machines, 3 Dec)
 
 L43 was planned as a forced-category check on one PC (Appendix B). It was run with a second PC instead, so a real
-player did the blocking and no category byte was written. Runs, logs and the write log: `Testing\L43 Ivory ring
+player did the blocking and no category byte was written. Runs, logs and the write log: `Testing\Completed\L43 Ivory ring
 slot 22 forced category` (README "Runs", `logs\`).
 
 **Setup.**
@@ -789,7 +789,7 @@ plan and sessions 1-2), `ivory-warrior-ring-review-2026-11-26.md` (the review), 
 two-machine plan; its reusable rig sections went to `Research\DS2 Seamless Coop\README.md`), and this note's own
 version before the merge. `START-PROMPT.md` (the RPCS3 session's prompt) was archived on 29 Nov.
 
-**Live tests:** `Testing\L41 Ivory ring PS3 branch check`, `L42 Ivory ring slot 22 PC leftovers`, `L43 Ivory ring
+**Live tests:** `Testing\L41 Ivory ring PS3 branch check`, `L42 Ivory ring slot 22 PC leftovers`, `Completed\L43 Ivory ring
 slot 22 forced category` (done). L13 predates the test folders; its run sheet is section 3.
 
 **Tools that stay in their projects:**
