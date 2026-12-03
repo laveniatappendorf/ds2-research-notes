@@ -79,6 +79,18 @@ For context, index 0 is the Ring of Giants' +10 / +20 / +30, at `status + 0x305`
 are the Ring of Knowledge's and Ring of Prayer's +5 Intelligence and Faith. The index space is shared with the gear
 stat bonuses but the tearstones' two entries are theirs alone.
 
+**Indexes 21 and 22 belong to the Ivory Warrior Ring** (3 Dec 2026; full write-up: [Ivory Warrior
+Ring](ivory-warrior-ring.md)). It is
+the only effect script that sets them, adding 20 to index 21 and 4 to index 22 (search: every `1000:k` user in PC
+Scholar's `SpEffect*.emevd`). Both bytes are copied onto the wearer's hit records, and each is **+10 stamina damage
+per point on a hit the target blocks**. The game uses one of them per blocked hit, by the category of the character
+blocking: index 21 when an enemy, NPC or boss blocks (+200 with the ring), index 22 when a real player blocks (+40).
+The reader is `ChrDamageActionCtrl` vtable slot 34 (PC `0x140139210`), which tests byte 3 of the same category table
+as the Brightbug ([character categories](character-categories-pc.md)), and the attack's distance cut scales the
+result. Both are confirmed live on PC Scholar: index 21 against a shield enemy (152.09 → 352.09 stamina damage per
+blocked hit, 25 Nov), index 22 against another player in a two-PC co-op session with friendly fire on the Seamless
+Co-op mod (244.12 → 284.12, 3 Dec). Invasions and FromSoftware's own servers weren't tested.
+
 ## 4. The gate (Blue, in the clear)
 
 `status + 0x30a` has exactly **one** read in the whole image, and `status + 0x42c` - rate slot 28, at
@@ -176,11 +188,13 @@ The four instructions and all four values are **byte-identical** in:
 | build | |
 |---|---|
 | PS3 v1.00, 1.01, 1.02, 1.03 | same |
+| PS3 1.06 (EU package; read 27 Nov 2026) | same |
 | PS3 1.08, 1.09, 1.10 | same |
 | PS3 Scholar | same |
 | PC Scholar 1.0.3.0 | same |
 
-(PS3 1.04-1.07 are unobtainable.) Nothing about these rings was ever rebalanced.
+(PS3 1.04, 1.05 and 1.07 aren't held. Vanilla PC hasn't been compared for this.) Nothing about these rings was
+rebalanced in any build of the table.
 
 The **Network Test** is different. Its `SpEffectRing.emevd` holds only 8 ring events, and the tearstones are not
 finished:
@@ -212,14 +226,25 @@ The DS1 values here are from the community's own tables, not from our own read o
 
 - **Where the Red's x1.2 lands in the chain**, and which side `rbx` is at 0x140027533 - on the attacker, or on the
   victim. The protected region hides the function the block belongs to. This is the main one, and it has a run
-  sheet: `tearstone-red-chain-test-plan.md`.
+  sheet: `tearstone-red-chain-test-plan.md`. (2026-11-25, PS3 Scholar, unprotected: it's the **attacker's** side.
+  The player hit builder `FUN_008b3a38` sets record +0x6C = rate slot 25 x rate slot 27 when the HP check passes
+  against the +0x309 threshold. Where +0x6C is applied downstream is still open. Found while reading that builder for
+  the [Ivory Warrior Ring](ivory-warrior-ring.md).)
 - **Whether the Red covers all damage types** or only physical, which follows from the above.
 - **Whether anything runs on a 30-second cycle under the hood** (section 7). Not visible in play either way.
 - **What `FUN_14016a440` returns.** The 0-100 reading is an inference from the threshold byte's scale.
-- Whether the comparison the Red's gate performs is the same direction as the Blue's.
+  (2026-11-28, PS3 Scholar, unprotected, headless Ghidra on DS2S: the Red's gate in `FUN_008b3a38` calls
+  `FUN_004db58c` on `[chr + 0x1B8]`, which returns `X + 0xFC / X + 0x108` times a constant, with
+  `X = [[chr + 0x1B8]]`. The constant sits in the TOC and wasn't read; 100 fits the threshold's scale. +0xFC is where
+  the PS3 character keeps HP, so X is very likely the character itself, but that isn't checked. If so, the divisor is
+  the fourth HP field. On PC that would be the cap at +0x174, if the field order matches, which is also not checked.
+  The PC function is still unread.)
+- Whether the comparison the Red's gate performs is the same direction as the Blue's. (2026-11-28, PS3 Scholar
+  only: yes. `FUN_008b3a38` applies the x1.2 when the percentage is **at or below** the +0x309 byte, and skips it
+  when the hit's type field (record input +0x10) is 0xC, whose meaning isn't traced. The PC gate is still unread.)
 - The byte array at `status + 0x305` is only partly mapped. Of its 20 used indexes, 6-14 are the attribute bonuses
-  (Vigor to Adaptability) and 20 is attunement slots (Southern Ritual Band, Black Witch Hat); 1, 3, 17, 18, 19, 21
-  and 22 have users but no identified meaning.
+  (Vigor to Adaptability), 20 is attunement slots (Southern Ritual Band, Black Witch Hat), and 21 and 22 are the
+  [Ivory Warrior Ring](ivory-warrior-ring.md)'s (section 3); 1, 3, 17, 18 and 19 have users but no identified meaning.
 
 ## Related pages
 
@@ -228,6 +253,8 @@ The DS1 values here are from the community's own tables, not from our own read o
   spotted.
 - [Radai's damage formula guide](damage-formula-radai.md): the formula these multipliers sit at the end of.
 - [Najka's damage cuts](najka-damage-cuts.md): another multiplier in the same product.
+- [Ivory Warrior Ring](ivory-warrior-ring.md): indexes 21 and 22 of the same byte array, and the reader that turns
+  them into blocked-hit stamina damage.
 - [Staff of Amana: the hollowing penalty](staff-of-amana-hollowing.md): the `1000:15` sibling command, a rate that
   varies with a counter.
 - [Armour, rings and spells: NT vs retail](../network-test/armour-rings-spells-nt-vs-retail.md): what the Network

@@ -3,8 +3,8 @@
 !!! success "Status: Confirmed in code"
     Read from the game's code or logic (disassembly or data), but not run live. See [status labels](../status-labels.md).
 
-**Question.** Several notes ([Brightbug](brightbug.md), [Broken status](../network-test/broken-status.md), and a note
-on the Ivory Warrior Ring that isn't published yet) rest on a category byte at `chr + 0x54` and a 17-row table at
+**Question.** Several notes ([Brightbug](brightbug.md), [Broken status](../network-test/broken-status.md) and
+[Ivory Warrior Ring](ivory-warrior-ring.md)) rest on a category byte at `chr + 0x54` and a 17-row table at
 `0x1410bfff0` whose byte 3 is set only on categories 1 and 2. They guessed that 1 and 2 are "the player", and that
 enemies, NPC invaders and bosses are other categories. What does the code say?
 
@@ -107,7 +107,7 @@ characters are for isn't traced (the exe also has `NetSvrPreviewChrManager`).
 |---|---|---|---|---|---|
 | 0 | default from the base constructor; never set by a creator | | | `00 04 01 00 01` | |
 | **1** | your own character | Player_%06u | PlayerCtrl | `02 00 01 01 01` | **you** |
-| **2** | another real player's character | NetworkPlayer_%06u | PlayerCtrl | `02 01 01 01 01` | |
+| **2** | another real player's character | NetworkPlayer_%06u | PlayerCtrl | `02 01 01 01 01` | **the other player** (3 Dec) |
 | 3 | another player's ghost | GhostPlayer_%06u | PlayerCtrl | `02 02 00 00 00` | |
 | 4 | preview, player body | NetPreview_%06u | PlayerCtrl | `02 02 00 00 00` | |
 | 5 | NPC phantom, player body | NpcPhantom_c%06d | PlayerCtrl | `02 01 01 00 01` | **Copse Forlorn** |
@@ -124,6 +124,14 @@ characters are for isn't traced (the exe also has `NetSvrPreviewChrManager`).
 | 16 | cutscene character | DemoChr_c%06d / DemoNpc (`0x1403552c0`) | DemoCharacterCtrl | `03 06 01 00 01` | |
 
 The live column is from reading the byte in PC Scholar's memory (25-26 Nov).
+
+**Category 2 read live, 3 Dec 2026.** Two PCs, each on its own Steam account, ran PC Scholar 1.0.3.0 with the Seamless
+Co-op mod v0.0.8 and were in one session in Majula. A read-only scan of each game's memory for PlayerCtrl objects
+found the other machine's character as **category 2, gate 1**,
+and its own as 1, gate 1. Each category-2 object stood at the position the other game gave for its own character.
+The scan covers objects with the PlayerCtrl vtable only. Two category-7 objects (NPC, player body) were also in
+Majula on both machines; which NPCs they are wasn't read. This was a mod session, not a FromSoftware-server one.
+Nothing here shows whether an invader reads the same.
 
 ## 3. What the table's columns look like now
 
@@ -185,8 +193,10 @@ which character each listed row is wasn't checked here.
 
 ## 6. What this changes elsewhere
 
-- **Ivory Warrior Ring.** Its note (not published yet) rests on the same byte 3; what this means for the ring is
-  written up there.
+- **[Ivory Warrior Ring](ivory-warrior-ring.md).** The ring's reader tests the same byte 3: its second number (slot
+  22) is used when the character blocking is in category 1 or 2, a real player, and its first (slot 21) for everyone
+  else. Both are live on PC Scholar (3 Dec 2026, a blocking player on a Seamless Co-op session; 25 Nov, a shield
+  enemy).
 - **PS3 send override `0x5d6ee0`**: sending the hit to "the target character's peer" when the target's byte 3 is set
   fits: a category-2 character belongs to another player.
 - **Brightbug** (slots 58 / 59, "exactly one side has byte 3"): the multipliers apply between a real player and

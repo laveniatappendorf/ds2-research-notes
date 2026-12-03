@@ -19,6 +19,7 @@ How combat, stats and enemy behaviour work, from code and live checks.
 | [Enemy drop tables: the phantom's table and the bonfire-intensity ladder (PC Scholar 1.0.3.0, 2026-11-20)](drop-table-selection.md) | Confirmed in code |
 | [Grab timing and i-frames (PC Scholar 1.0.3.0, live 18 Nov 2026)](grab-timing-pc.md) | Confirmed live |
 | [Infused or uninfused at SL120? (PC Scholar, 2026-11-04)](infusion-vs-uninfused-sl120.md) | From the data |
+| [Ivory Warrior Ring: what its two numbers do (PC Scholar 1.0.3.0 live, PS3 Scholar and PC code, 25 Nov - 3 Dec 2026)](ivory-warrior-ring.md) | Confirmed live |
 | [Memory of the Giants: the fireballs and the rolling statue head (2026-11-10)](giant-memory-fireballs-pc.md) | Confirmed live |
 | [Mundane at SL50 before Shrine of Winter, PS3 v1.00 (2026-11-01)](mundane-sl50-v100.md) | Not yet rated |
 | [Najka's damage cuts: the tail grab (x0.2) and the spell casts (x0.5) (2026-11-02)](najka-damage-cuts.md) | Confirmed in code |
