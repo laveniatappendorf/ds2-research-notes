@@ -153,22 +153,37 @@ community's ESDLang, checked against every blob of the game by the writer's roun
 | `0x80` + float32, `0x81` + float64 | floats |
 | `0x84`-`0x8a` | call with 0 to 6 arguments: pops the arguments, then the function id, pushes the result |
 | `0x8c` `0x8e` `0x8f` `0x90` | `+` `-` `*` `/` (`0x8d` negate) |
-| `0x91` `0x92` `0x93` `0x94` `0x95` `0x96` | `<=` `>=` `<` `>` `==` `!=` |
+| `0x91` `0x92` `0x93` `0x94` `0x95` `0x96` | `<` `>` `<=` `>=` `==` `!=` (left operand = the one pushed first) [code] |
 | `0x98` `0x99` `0x9a` | `&&` `\|\|` `!` |
 | `0xa5` | a zero-terminated UTF-16 string |
-| `0xa6`, `0xb7` | markers, no stack effect (below) |
+| `0xa6` | marker, does nothing (below) |
+| `0xb7` | marker: if the value on top of the stack is false, the whole expression ends as false (below) |
 | `0xa7`-`0xae` | store the top of the stack in register 0-7 (the value stays on the stack) |
 | `0xaf`-`0xb6` | push register 0-7 |
 | `0xb8` | push argument *n* of the current state machine (a library group's parameter) |
 | `0xb9`, `0xba` | `B9` = the result of the sub-machine the state called, `BA` = the value it holds while still running; `B9 != BA` means "it has returned" |
 | `0xa1` | end |
 
+**The comparison opcodes come from the game's code, not from ESDLang.** The PC interpreter (`FUN_14098e040`) calls each
+opcode's handler from a table at `0x1415b2920`; the four handlers compare as doubles: 0x91 left < right, 0x92 left > right,
+0x93 left <= right, 0x94 left >= right. [code] Until 3 December 2026 this page and `esd.py` had them the other way round
+(`<=` `>=` `<` `>`); a round trip can't catch that, because it only checks that the bytes come back. The Pursuer's 1-100
+rolls tile exactly with the new reading (1-10, 11-25 ... 71-100). [data] `tools/esdwrite.py` had the same old table
+until 4 December 2026, so `<` compiled to `0x93`, which the game runs as `<=`; it now uses the game's order. The
+project's own scripts compare only state time; their waits, written `f3() > N`, had always run as `>=`, so they were
+rewritten `f3() >= N` and the scripts still build byte for byte as shipped in v1.1. [data] The PS3 interpreter wasn't
+checked.
+
 Example: `f6(100971) != 0` ("flag 100971 is on") is `46 82 6b 8a 01 00 85 a6 40 96 a1`: push 6, push 100971, call with one
 argument, marker, push 0, `!=`, end. [data] **A literal above 63 takes 5 bytes, one from -64 to 63 takes 1**, so changing a
 number across that line moves everything after it. E1 below does exactly that.
 
-**Markers.** `0xa6` (written `~`) and `0xb7` (`.`) are what ESDLang calls "if false: continue / abort" markers; they do
-nothing in the evaluator. The compiler puts them in by rule, and the rules reproduce all 111,124 blobs of the PC event and talk
+**Markers.** `0xa6` (written `~`) and `0xb7` (`.`) are what ESDLang calls "if false: continue / abort" markers. On PC `0xa6` does
+nothing, but `0xb7` does: when the value before it is false, the interpreter stops and the whole expression is false
+(handlers `FUN_14098ee00` and `FUN_14098f420`). [code] That is harmless on the left of `&&`. On the left of `||` it means
+**`A. || B` is false whenever A is false**, and B is never read. Don't write `||` in a top-level condition: give each
+alternative its own condition with the same target. This broke the Boss Arena's practice runs. [code, fits the live
+failure of 15 Dec] The compiler puts them in by rule, and the rules reproduce all 111,124 blobs of the PC event and talk
 scripts: [data]
 
 - In a top-level condition's evaluator, every function call gets `~` (not directly inside a register store).
@@ -179,7 +194,7 @@ scripts: [data]
 `f6(100971) != 0` above carries one `~`; `f6(1) != 0 && f130452() == 22` carries `~.` on the left call and `~` on the right.
 **AI scripts follow other habits**: the same rules recompile only 627,639 of 720,468 AI blobs (87 %: top-level evaluators
 153,985 of 243,748, sub-conditions 18,550 of 18,872, arguments 455,104 of 457,848). For an AI edit, copy a neighbour's
-markers or write them out. [data] Whether the game needs markers at all is not known (see Open questions).
+markers or write them out. [data] The evaluator runs without markers; `0xb7` is only an early exit. [code, untested live]
 
 **Registers.** The compiler caches a function's value: a state's first condition stores it (`SetREG0(f130452()) == 19`) and
 the later conditions read it back (`GetREG0() == 22`). Calling the function again should also work, but only the register
@@ -366,6 +381,8 @@ changed. The first copy is kept as `<file>.orig`; `restore` puts it back. This w
 | The table order, the dummy state and its offset list, per-group merging, one sub-condition level | data | 538 files, recounted 17 Nov |
 | 1,160 shared conditions (event), 1,429 (talk); 51 of 53 event / talk scripts unsorted | data | recounted 17 Nov |
 | The marker rules reproduce 111,124 of 111,124 event and talk blobs, 87 % of AI blobs | data | recounted 17 Nov |
+| Opcodes 0x91-0x94 are `<` `>` `<=` `>=` (swapped on this page until 3 Dec) | code | PC interpreter `FUN_14098e040`, handler table `0x1415b2920`, 3 Dec |
+| With the writer fixed and the waits written `>=`, all 24 scripts build the same as the v1.1 package | data | `buildmod.py check` vs `release\BossArena-v1.1`, 4 Dec |
 | The 16 bytes after the data header's first word differ in all 538 files and match no hash tried | data | recounted 17 Nov |
 | `esd.py` shows library ids with `esd.ANON` raised | data | run 17 Nov |
 | `.edd` names: 325 event commands, 324 talk, 131 functions; all 195 groups of Majula's event script | data | `tools/edd.py`, run 17 Nov |
@@ -393,7 +410,7 @@ shared.
 
 ## Open questions
 
-- **Does the game need the markers?** We always write the compiler's. Write one condition without them. [untested]
+- **Does a condition without markers run the same live?** By the code it should. Write one without them. [untested]
 - **Does the game read the dummy state, or its offset list?** We write both as the compiler does. [untested]
 - **Is any of the 16 header bytes checked?** Write a file with them zeroed. [untested]
 - **Does the game read `.edd` files?** An edited script that disagrees with its `.edd` ran every time; a missing `.edd` was never

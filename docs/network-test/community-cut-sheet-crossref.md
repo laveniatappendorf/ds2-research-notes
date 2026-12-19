@@ -15,7 +15,7 @@ Tree"). This file follows the sheet's rows and adds the characters, files and te
 ## Short answer
 
 - **The sheet's Japanese names are the developers' own param row names.** Every one matches a row name in the PC
-  pre-release build of 31 March 2014 (`DS2 Vanilla PC\2014-03-31\regulation`, read with `paramdef.py`), which is
+  pre-release build of 31 March 2014 (`Research\DS2 Vanilla PC\2014-03-31\regulation`, read with `paramdef.py`), which is
   also where SmithBox's community row names come from. So the names are sound. Its "Source" column names one param
   per row, but most ids have rows in several.
 - **Most of its claims hold**, and five were new to our notes (section 2). They are three cut cutscenes for the Lich and Wraith,

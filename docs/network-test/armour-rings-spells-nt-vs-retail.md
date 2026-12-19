@@ -197,7 +197,7 @@ the twentieth NT session found, four of those are no-ops.
 | 40250000 | 仮・棘の指輪 (Ring of Thorns) | the name: retail's Ring of Thorns 棘の指輪 is a new ring at **40530000** (with +1 / +2) |
 | 40270000 | 仮・虹色の涙石の指輪 (Rainbow Tearstone Ring) | nothing; the red and blue tearstone rings stayed |
 | 40380000 | 仮・錆びた鉄の指輪 (Rusted Iron Ring, a Dark Souls name) | nothing |
-| 40490000 | 仮・大鷲印の指輪 (Great Eagle Crest Ring), name only, no row in either build | nothing |
+| 40490000 | 仮・大鷲印の指輪 (Great Eagle Crest Ring), name and 仮テキスト only, no row in either build | nothing |
 
 "Nothing" means: no text under the id in any retail FMG, no event in retail's ring script, no retail param holding
 the id, and no retail text using the name (nor, for the longer names, the name without の指輪). The four starstone rings sit
@@ -264,8 +264,8 @@ the retail ring under that id does. English readings of the provisional names ar
 | 40390000 | 黒き精の指輪 (Black Spirit Ring) | Ring of the Evil Eye: HP per kill | different ring |
 | 40440000 | 四つ葉の指輪 (Four-leaf Ring) | Gower's Ring of Protection: less damage from behind | different ring |
 | 40460000 | 仇の指輪 (Ring of Vengeance) | Slumbering Dragoncrest Ring: silent | different ring |
-| 40470000 | 手作りの指輪 (Handmade Ring), name only | Hawk Ring: arrow range | different ring |
-| 40480000 | 盾印の指輪 (Shield Crest Ring), name only | Old Sun Ring: stores damage, then explodes | different ring |
+| 40470000 | 手作りの指輪 (Handmade Ring), name and 仮テキスト only, no ring row | Hawk Ring: arrow range | different ring |
+| 40480000 | 盾印の指輪 (Shield Crest Ring), name and 仮テキスト only, no ring row | Old Sun Ring: stores damage, then explodes | different ring |
 
 So 13 of the 25 are the same ring renamed, 3 are unclear, and 9 ids went to a ring that has nothing in common with
 the planned one. Those 9 planned rings (Guardian's, Honour, Great Spider, Innocence, Black Spirit, Four-leaf,
@@ -506,7 +506,7 @@ slots, or `tools\weapon_swap.py`) can equip it.
 | 12231100 (Shadow head variant), 17830102 / 17830103 (Despatcher's arms / legs) | yes | yes (each has an item, so "Make permanent" / `give` accepts it) | no model file in the demo. Armour without a model has never been equipped, so what it shows, and whether it is safe, is unknown: back up the save first |
 | 17521100 (second Lucatiel's Mask) | yes | no: no item, so a live swap lasts until the next load | the same unknown; `HD_7521` exists only in retail |
 | the 8 cut rings (40170000-40200000, 40240000, 40250000, 40270000, 40380000) | yes, they are in the ring dropdown | yes | 0.2 weight and nothing else: the demo's SpEffectRing.emevd gives effects to 8 rings, none of them these |
-| 40490000 (Great Eagle Crest Ring) | no | - | only the Japanese name exists; there is no RingParam row |
+| 40490000 (Great Eagle Crest Ring) | no | - | only the Japanese name and placeholder descriptions (仮テキスト) exist; there is no RingParam row |
 
 **In retail, no**, not without a mod: none of these has an ArmorParam / RingParam or ItemParam row. Leftovers:
 the Lucatiel's Mask variant's model (`HD_7521`) and its EquipInterfereParam row 17521100, so only that ArmorParam row

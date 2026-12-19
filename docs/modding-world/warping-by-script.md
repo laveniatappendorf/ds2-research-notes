@@ -68,8 +68,9 @@ away. [data; live B8 onwards]
 **What carries across and what does not:**
 - Event flags in the global blocks carry across. The boss rush keeps its state in flags 104700-104707, set before the warp
   and read after it [live B38, B39].
-- A stored script variable did not compare equal to the value it stored, so the mod keeps its state in flags. The notes
-  are on [Detecting a player death](../modding-scripts/detecting-death-in-scripts.md) and [Event script groups](../modding-scripts/event-script-groups.md). [live B38, B50c]
+- The mod keeps its state in flags. It dropped script variables after a stored one seemed not to compare equal to the
+  value it stored; on 3 Dec 2026 that turned out to be our writer compiling `>` as the game's `>=`. The notes are on
+  [Detecting a player death](../modding-scripts/detecting-death-in-scripts.md) and [Event script groups](../modding-scripts/event-script-groups.md). [live B38, B50c] [code]
 - The warp restores nothing. The rush is designed so that HP and items carry from fight to fight, and a full 39-fight run
   was played that way [design; live B39]. Restoring is a separate effect: [Restoring HP and Estus](../modding-menus/restoring-hp-and-estus.md).
 - The respawn record is left alone. A run of script warps left Majula's record where the run's start had put it [live B38,

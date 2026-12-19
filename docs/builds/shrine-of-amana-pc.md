@@ -20,20 +20,22 @@ python -I -X utf8`, ~60 s). Outputs:
 - `map_m20_11_00_00_fields.tsv`: every changed field of the enemy rows, with the patch that made each vanilla change.
 
 The chains are those of `bosses_pc.py` (enemy rows decoded in the PC layout) and `placements_pc.py` (generators,
-pickups). Bullets also follow their child bullets. Each 1.00 → 1.10 change is dated against the 1.01, 1.02, 1.03, 1.08 and
-1.09 regulations. Patches 1.04-1.07 were never obtainable, so "(1.08)" means "somewhere in 1.04-1.08".
+pickups). Bullets also follow their child bullets. Each 1.00 → 1.10 change is dated against the 1.01, 1.02, 1.03, 1.06,
+1.08 and 1.09 regulations. Patches 1.04, 1.05 and 1.07 aren't held, so "(1.06)" means "somewhere in 1.04-1.06" and
+"(1.08)" means "1.07 or 1.08". Patch 1.06 was added to the comparison on 27 Nov 2026: all 19 steps that had been
+dated 1.08 moved to 1.06, and the dropped bullet rows stayed at 1.08.
 
 ## Short answer
 
 - **Vanilla 1.00 → 1.10: nothing moved.** The map still has 102 generators and 34 pickups, the same enemies in the same
   places. Only the numbers changed:
-  - the shrine maidens' homing orb was nerfed in 1.03 and retuned again by 1.08;
-  - the maidens' spells hit about 9 % harder from 1.08;
+  - the shrine maidens' homing orb was nerfed in 1.03 and retuned again by 1.06;
+  - the maidens' spells hit about 9 % harder from 1.06;
   - poise damage of the Aberrations' and Ogres' attacks [went up ×1.8 (1.02)](1.01-to-1.03.md#101-102-a-balance-patch-calibrations-102-103);
   - three Demon of Song attacks were cut (1.01);
   - co-op time per kill went down (1.10);
   - most enemies' close-range perception value (`detect_distance`) went up, game-wide (1.10), but not the maidens';
-  - two beetle attacks and the Ogres' projectile attacks lost their bullet rows (1.04-1.08).
+  - two beetle attacks and the Ogres' projectile attacks lost their bullet rows (1.07 or 1.08: 1.06 still has them).
 - **1.10 → PC: the placements were reworked.**
   - [Generators 102 → 131](placements-balance-pc.md#1-enemies): 43 added, 14 removed, 30 moved more than 1 m.
   - More maidens (14 → 18), clerics (12 → 16) and Aberrations (48 → 52). New kinds: 4 Basilisks, 3 Pyromancers,
@@ -43,7 +45,7 @@ pickups). Bullets also follow their child bullets. Each 1.00 → 1.10 change is 
     the same in all three builds.
 - **The spellcasters' tracking did not change between 1.10 and PC.** Every field of the maidens' bullets, their turn
   rates and their attack turning is identical in 1.10 and PC. The tracking cut is a **vanilla-patch** change (1.03,
-  then 1.04-1.08), so PS3 and PC Scholar both inherit it. Compared with v1.00 it is real. Compared with 1.10 it is not a
+  then 1.04-1.06), so PS3 and PC Scholar both inherit it. Compared with v1.00 it is real. Compared with 1.10 it is not a
   Scholar change.
   - One thing the data can't rule out is the PC's 60 fps (the PS3 runs at 30), if homing is applied per frame. That
     needs a live test.
@@ -122,7 +124,7 @@ The sorceress (105010) has two spells, both cast from attack group 3 of its beha
 
 Through every patch on disk:
 
-| homing orb 110501210 | 1.00-1.02 | 1.03 | 1.08 - 1.10 | PC |
+| homing orb 110501210 | 1.00-1.02 | 1.03 | 1.06 - 1.10 | PC |
 |---|---|---|---|---|
 | `max_tracking_angle_change` (SmithBox name) | 45° | **30°** | **90°** | 90° |
 | `max_tracking_time` (SmithBox name) | 60° | 60° | **50°** | 50° |
@@ -141,12 +143,12 @@ No other field of the four bullets changed in any build (speeds, lifetimes, lock
 - If that reading is right, the orb:
   - homed for its whole 10 s in 1.00-1.02;
   - homed for 8 s, with a narrower 30° aim cone, in 1.03;
-  - **has homed for only its first 1.9 s since 1.08** (a wider 90° aim cone, slightly lower vertical cone).
+  - **has homed for only its first 1.9 s since 1.06** (a wider 90° aim cone, slightly lower vertical cone).
 
   The volley never had a homing time.
 - The official 1.03 notes (machine-translated in English coverage) say "female mages in Shrine of Amana receiving nerf
   in both damage and their spell's tracking ability". The tracking half matches the 1.03 data. The damage half does
-  not: 1.03 only carried the game-wide durability-damage cut (5 → 4), and by 1.08 the maidens' spell damage was 9 %
+  not: 1.03 only carried the game-wide durability-damage cut (5 → 4), and by 1.06 the maidens' spell damage was 9 %
   higher.
 - Not verified live.
 
@@ -171,7 +173,8 @@ Second / Third / Combo rows: cooldowns, speeds) and animations (TAE). Sight chan
     its own.
   - Its approach routine (mode 10) is now called with 200 / 200 instead of 15 / 30. Those arguments are the distances
     (f7001, very likely the distance to the target) at which it walks or runs towards you, so on PC those branches
-    practically never fire. A new branch in the same routine (distance ≥ 200 and f7010 ≥ 5) can't fire either. Read
+    practically never fire. A new branch in the same routine (distance > 200 and f7010 > 5; printed as ≥ before the 3 Dec decoder fix,
+    errata E-104) can't fire either. Read
     structurally, the healer no longer closes in on you from 15 m or more. It still backs off inside 10 m.
 
   The sorceress's group only gained the same extra argument on mode 13's routine. Her combat routine, the cast routine
@@ -227,10 +230,11 @@ control means exactly.
   it, through all routine calls, gives only attacks 10, 11 and 20 (plus 30 and 31) in ai105000, in all three builds.
   The logic scripts ai105010 / ai105030 never start an attack. The only combo row (EnemyComboBehaviorParam 105000 /
   105010) chains attack 11 only.
-- So the volley's damage (288 → 314 in 1.08) is a param value with no effect in play. Wikis and sheets that list
+- So the volley's damage (288 → 314 in 1.06) is a param value with no effect in play. Wikis and sheets that list
   "volley damage" read it from the param table.
-- **It was used in the 2013 Network Test's script.** The NT's version of the combat routine rolls 0-20: below 10 casts
-  the orb (20), otherwise the volley (21), about half each, with a timer between casts. Retail replaced it with the
+- **It was used in the 2013 Network Test's script.** The NT's version of the combat routine rolls 0-20: 0-10 casts
+  the orb (20), otherwise the volley (21), about half each (11 of 21 values against 10; read as "below 10" before
+  the 3 Dec decoder fix, errata E-104), with a timer between casts. Retail replaced it with the
   orb-only routine. The maidens weren't placed in the NT, so this is the script, not something seen in play. More cut
   attacks like it are in [unused enemy attacks](../mechanics/unused-attacks-pc.md).
 
@@ -298,10 +302,10 @@ most enemies a little harder to approach unseen from behind. Sight distances the
 - **Lindelt Cleric** (HP 760, 550 souls; Archdrake set / mace / shield 2 % each): 12 → 12 → 16. No stat change apart from
   co-op time. PC: new think ids for 5, three new AI modes, and 5 linked to new event regions (section 1).
 - **Acid Horn Beetle / Giant Acid Horn Beetle**: 10 → 10 → 9 and 1 → 1 → 1. Unchanged on PC. The 5-shot spray and the
-  36-pellet burst bullet rows (120500110 / 210 / 211, and the giant's 122000410 / 411) were dropped in 1.04-1.08, while
+  36-pellet burst bullet rows (120500110 / 210 / 211, and the giant's 122000410 / 411) were dropped in 1.07 or 1.08, while
   their behaviour rows still name them. Those attack slots either fire nothing or were never used (not checked).
 - **Ogre** (HP 2,740, 2,200 souls): 2 = 2 = 2. Poise damage 52.5 → 94.5 (1.02). Its two projectile attack rows
-  (130000410 / 411 / 510) were also dropped in 1.04-1.08. PC adds three AI modes, probably for its new placements
+  (130000410 / 411 / 510) were also dropped in 1.07 or 1.08. PC adds three AI modes, probably for its new placements
   elsewhere.
 - **Undead Supplicant** (HP 380): 3 = 3 = 3. PC gives three of its attacks a second damage part of 15 (type code 6, the
   code of the beetles' acid spit) and adds an AI mode.
@@ -313,7 +317,7 @@ most enemies a little harder to approach unseen from behind. Sight distances the
 - **Felicia the Brave** (summon): moved 109 m; spawn limit 255.
 - **Butcher phantom (NG+)**: only co-op time changed.
 - **Prowling Magus variant 137022** (HP 1,220, 2,500 souls; one generator in vanilla, removed on PC): its spells hit
-  9 % harder and switched damage type code 1 → 4 (1.08), and poise damage went up (1.02). It dropped the Warlock Mask
+  9 % harder and switched damage type code 1 → 4 (1.06), and poise damage went up (1.02). It dropped the Warlock Mask
   and Cursed Bone Shield (2 %) and Wilted Dusk Herb (10 %).
 - **New on PC** (PC values):
   - **Basilisk** ×4: HP 350, 300 souls; drops Raw Stone 5 % and stones;

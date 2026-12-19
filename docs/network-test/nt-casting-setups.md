@@ -70,7 +70,7 @@ are guesses, since retail's blocks are identical. For the NT they are wrong: the
 
 ### Live: which press fires which setup
 
-Tool: `DS2 Network Test\tools\castwatch.py` (section 7). Each cast was identified by a record the game rewrites at
+Tool: `Research\DS2 Network Test\tools\castwatch.py` (section 7). Each cast was identified by a record the game rewrites at
 every cast with the projectile id (spell id + setup), and by the setup's projectile and damage ids appearing in
 memory. Soul Arrow, INT 40, enemies with 425 HP:
 
@@ -200,12 +200,12 @@ retail, type 145 casts sorceries only and has the straight swords' category, 50.
   `statprobe.py set`, the Witchtree Branch, Dragonknight's Bell and Daggers with `weapon_swap.py give`, and Soul Arrow
   and Lightning Spear written into the attunement slots and made permanent with the cheat table's "Make current" entry.
   Attunement written to memory only gave slots after a level-up; spells then had charges after a rest. Save backed up
-  first: `DS2 Network Test\saves\20261117_144943_before_castwatch_setup`.
+  first: `Research\DS2 Network Test\saves\20261117_144943_before_castwatch_setup`.
 - **Watcher.** `castwatch.py` reads guest memory from outside the game (no debugger, works on an LLVM boot). It finds
   the loaded BulletParam and PlayerDamageParam in memory, scans the heap about ten times a second for new copies of
   the attuned spells' per-setup projectile ids, damage ids and row pointers, polls the cast record (0x31f3a24c /
   0x31f3a25c on this boot), and logs every enemy's HP drop with signed HP. Logs:
-  `DS2 Network Test\Ghidra Project\export\win\castwatch\*.jsonl` (four runs: right hand, retest on fresh enemies,
+  `Research\DS2 Network Test\Ghidra Project\export\win\castwatch\*.jsonl` (four runs: right hand, retest on fresh enemies,
   left hand only, power-stance tries).
 - Scattered single row-pointer hits for setups 4-7 in the 0x340xxxxx region came with no cast record and no projectile,
   and are treated as noise.

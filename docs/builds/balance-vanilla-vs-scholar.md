@@ -71,6 +71,13 @@ Patch notes (Fextralife's patch page and press coverage, see Sources) against th
 | Cal. 1.15 (1 Apr 2015) | attack up: Thief Dagger, Hand Axe, Battle Axe, Bandit Axe, Lion Greataxe, Gyrm Great Hammer | **partly**: the first four are higher, Lion Greataxe and Gyrm Great Hammer are not |
 | Cal. 1.15 | Sorcerer's Twinblade magic scaling, Astrologist set lighter | **no**: neither changed |
 
+**Two numbering systems are mixed in that table** (added 27 Nov 2026). Its patch labels are the patch notes' own, and
+the July 2014 row's "1.08" is the regulation ("calibrations") number, not the program version. In the data: PS3 patch
+**1.06** (data built 26 Jun 2014) and PC 1.04 carry regulation 00010800 / 00010810; PC 1.05 (Aug 2014) carries
+01001000, the notes' "Cal. 1.10"; PS3 patch **1.08** (9 Sep 2014) and PC 1.06 carry 01001100; PS3 1.10 and PC 1.10
+carry 01001300, "Cal. 1.13". So "1.08" in this note's patch-note rows means the July 2014 patch, which is PS3 patch
+1.06 ([patches 1.03 to 1.08](1.03-to-1.08.md)).
+
 So the disc carries everything through 1.10 / Calibrations 1.13 and not 1.15 (released with the new-gen Scholar).
 The four 1.15-listed weapons that are already stronger probably got their buff earlier (1.08 raised many weapons).
 The binder version `01001300` fits "1.13" (vanilla's own reads `00010000`). A title update could bring the disc to
@@ -78,7 +85,7 @@ The binder version `01001300` fits "1.13" (vanilla's own reads `00010000`). A ti
 
 ## 2. Method and limits
 
-- Field names: the PC vanilla DS2 Paramdex defs (SmithBox, `C:\Games\SmithBox\Assets\PARAM\DS2\Defs`) fit **every
+- Field names: the PC vanilla DS2 Paramdex defs (SmithBox, its `Assets\PARAM\DS2\Defs` folder) fit **every
   Scholar param** (220 of 221; ItemLotParam2 is empty), big-endian. They do **not** fit 48 of vanilla's: the patches
   grew some layouts. `paramalign.py` maps vanilla's rows onto the newer layout by the data (column agreement over all
   shared rows); every grown param turned out to be the old layout plus new fields at the end or one inserted word:

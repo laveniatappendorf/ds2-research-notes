@@ -76,8 +76,10 @@ nav:
       - Overview: mechanics/index.md
       - "'Phantom' hitboxes and hitbox timing: our tools checked against LordRadai's video (PC Scholar, 2026-11-02)": mechanics/phantom-hitboxes-pc.md
       - "Aava's leap: one move, stretched to fit the distance (PC Scholar 1.0.3.0, 2026-11-10)": mechanics/aava-leap-distance.md
+      - "Awestone drops: who drops them, and when (2026-12-09)": mechanics/awestone-drops.md
       - "Baby jumps (PC Scholar 1.0.3.0)": mechanics/baby-jumps-pc.md
       - "Best miracle catalyst for high Faith (PS3 v1.00, BLUS41045)": mechanics/miracle-catalysts-v1.00.md
+      - "Blue Smelter Demon: why the pause before the overhead slam changes": mechanics/blue-smelter-attack11-pause.md
       - "Bosses: vanilla 1.10 vs PC Scholar (with vanilla 1.00 for context)": mechanics/bosses-pc.md
       - "Brightbug: what it multiplies, and where in the chain (PC Scholar 1.0.3.0, 2026-11-20)": mechanics/brightbug.md
       - "Chameleon: which objects you turn into (2026-11-14)": mechanics/chameleon-objects.md
@@ -88,6 +90,7 @@ nav:
       - "Earthen Peak aggro: vanilla PC 1.12 vs PC Scholar (2026-11-02)": mechanics/earthen-peak-aggro-pc.md
       - "Enemy drop tables: the phantom's table and the bonfire-intensity ladder (PC Scholar 1.0.3.0, 2026-11-20)": mechanics/drop-table-selection.md
       - "Grab timing and i-frames (PC Scholar 1.0.3.0, live 18 Nov 2026)": mechanics/grab-timing-pc.md
+      - "How the Looking Glass Knight picks his moves (PC Scholar 1.0.3.0, 2026-12-17)": mechanics/looking-glass-knight-ai-picks.md
       - "Infused or uninfused at SL120? (PC Scholar, 2026-11-04)": mechanics/infusion-vs-uninfused-sl120.md
       - "Ivory Warrior Ring: what its two numbers do (PC Scholar 1.0.3.0 live, PS3 Scholar and PC code, 25 Nov - 3 Dec 2026)": mechanics/ivory-warrior-ring.md
       - "Memory of the Giants: the fireballs and the rolling statue head (2026-11-10)": mechanics/giant-memory-fireballs-pc.md
@@ -96,21 +99,28 @@ nav:
       - "NPCs who also invade (PC Scholar 1.0.3.0)": mechanics/npc-invaders-pc.md
       - "Parries and ripostes: which hits can be parried, and why Sir Alonne can't be riposted (PC Scholar 1.0.3.0, live 23 Nov 2026)": mechanics/parry-and-riposte-pc.md
       - "Parryable but never riposted: enemies with an empty riposte zone (PC Scholar 1.0.3.0, 2026-11-23)": mechanics/riposte-zones-pc.md
+      - "Parrying below a weapon's or shield's stat requirements (PC Scholar 1.0.3.0)": mechanics/parry-under-requirement.md
+      - "Parrywalking on PC - where it stands, 22 Nov 2026": mechanics/parrywalking-pc.md
       - "Penalties for unmet stat requirements (PlayerLackOfStatsParam)": mechanics/armour-requirement-penalties.md
       - "PlayerWeaponReinforceParam (PC Scholar only)": mechanics/player-weapon-reinforce-param.md
       - "Radai's 'Dark Souls II Damage Formula' guide and the game data (2026-11-01)": mechanics/damage-formula-radai.md
       - "Retail roll i-frames: how derived Agility becomes invincibility (2026-10-16)": mechanics/agility-iframes.md
       - "Scaling letter grades, DEX's own scale and elemental infusion (2026-10-26)": mechanics/scaling-letters-and-infusion.md
       - "Seven community claims checked (2026-11-02)": mechanics/community-claims-2026-11-02.md
-      - "Sir Alonne's moves: the range slash, the parry counter and every attack recorded (PC Scholar 1.0.3.0, live 24 Nov 2026)": mechanics/sir-alonne-moves-pc.md
+      - "Sir Alonne's moves: the range slash, the parry counter, the kick, the beam and every attack recorded (PC Scholar 1.0.3.0, live 24 and 30 Nov 2026)": mechanics/sir-alonne-moves-pc.md
       - "SL1, +0 weapons, no rings, no armour: best damage (2026-11-15)": mechanics/sl1-naked-damage.md
       - "SL1: Large Club vs Old Knight Hammer (2026-11-01)": mechanics/sl1-large-club-vs-old-knight-hammer.md
       - "Soul memory matchmaking: what is in the game, what is on the server (2026-11-02)": mechanics/soul-memory-matchmaking.md
       - "Staff of Amana: the hollowing penalty (PC Scholar 1.0.3.0, 2026-11-15)": mechanics/staff-of-amana-hollowing.md
+      - "Sweet Shalquoir: her lines and what triggers each one (2026-12-09)": mechanics/shalquoir-talk.md
       - "The Forlorn: when they invade (PC Scholar 1.0.3.0)": mechanics/forlorn-pc.md
+      - "The Great Hammer Drakekeeper: does he speed up if you don't hit him?": mechanics/drakekeeper-hammer-no-hit-claim.md
+      - "The Pursuer's curse shots (attacks 24, 25, 26)": mechanics/pursuer-curse-shots-pc.md
       - "The tearstone rings: the threshold, the multiplier and what it lands on (PC Scholar 1.0.3.0, 2026-11-20)": mechanics/tearstone-rings.md
       - "Unused attacks to try in game: swap candidates": mechanics/attack-swap-candidates.md
       - "Unused enemy attacks: set up but never requested by the AI": mechanics/unused-attacks-pc.md
+      - "Vanquisher's Seal: where it comes from and what it does (2026-12-09)": mechanics/vanquishers-seal.md
+      - "Victor's Stone: every warning about the Company of Champions, used or not (2026-12-09)": mechanics/victors-stone-warnings.md
       - "When did Resistance / Agility become Adaptability / derived Agility? (2026-10-16)": mechanics/agility-timeline.md
       - "Which bosses count as hollow (PS3 v1.00, BLUS41045)": mechanics/hollow-bosses-v1.00.md
       - "Why knocked-down Amana maidens never stand up (PC Scholar 1.0.3.0, 2026-10-24 / 25)": mechanics/maidens-stay-down-pc.md
@@ -123,6 +133,7 @@ nav:
       - "Dark Souls II PS3: Asian disc (BLAS50640, En/Zh/Ko) vs US disc (BLUS41045)": builds/asia-disc-vs-us.md
       - "Dark Souls II PS3: Japanese disc (BLJM61113) vs US disc (BLUS41045)": builds/jp-disc-vs-us.md
       - "Dark Souls II PS3: patch 1.01 -> 1.02 -> 1.03": builds/1.01-to-1.03.md
+      - "Dark Souls II PS3: patch 1.03 -> 1.06 -> 1.08": builds/1.03-to-1.08.md
       - "Dark Souls II PS3: patch 1.08 -> 1.09 -> 1.10, and the PatchData / DlcData read order": builds/1.08-to-1.10.md
       - "Dark Souls II PS3: v1.00 vs patch 1.01": builds/v1.00-vs-1.01.md
       - "Enemies per location: vanilla patch 1.10 vs PC Scholar (2026-10-25)": builds/enemy-counts-v110-vs-pc.md
@@ -139,6 +150,7 @@ nav:
       - "Hidden map parts in retail v1.00": unused/hidden-map-parts.md
       - "Network Test equipment that retail cut: which pieces still have a model (2026-11-09)": unused/nt-only-equipment-models.md
       - "The 345 icons only vanilla PC has (2026-11-09)": unused/hidden-pc-icons.md
+      - "The giant open book in the Majula mansion library": unused/majula-library-book.md
       - "The wiki's 'Unknown Headpiece' and the Network Test (2026-10-26)": unused/unused-armour-icons.md
       - "The wiki's 'unknown' ring icons and the Network Test's cut rings (2026-10-26)": unused/unused-ring-icons.md
       - "The wiki's 'unknown' upgrade materials and the Network Test (2026-10-26)": unused/unused-material-icons.md

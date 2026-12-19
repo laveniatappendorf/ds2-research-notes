@@ -30,7 +30,7 @@ BLUS41045 1.00). To use it: copy it into RPCS3's `patches` folder as `imported_p
 one appears later, merge the entry into it), then tick "Missing textures stay white (no blink)" under Manage Game
 Patches and boot. RPCS3 rewrites `patch.yml` when it updates, so the entry must not go there.
 
-**In a running game:** `DS2 Vanilla\tools\vwhite.py on` writes the white handle over frame B (`off` restores black,
+**In a running game:** `Research\DS2 Vanilla\tools\vwhite.py on` writes the white handle over frame B (`off` restores black,
 `status` shows the chain). Chain: [owner](port-map-draw.md) = `[0x1d99650]` (the address in `[[TOC-0x72b4]-0x7fec]`), manager =
 `[owner+0x24]`, flip-book = `[manager+0x264]`. It checks frame A is white, frame B is white or black and the timer is
 between 0 and 1 before writing. Lasts until the game restarts.

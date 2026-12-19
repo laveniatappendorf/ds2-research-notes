@@ -30,7 +30,8 @@ file that stops being listed while its neighbours carry on was deleted from the 
 | 1.01 | 24 Feb 2014 | **yes**, 31 files: m10_21 / m20_04 / m90_00 in 10 languages + m99_97 Japanese | yes, all 31 |
 | 1.02 | (PatchData byte-identical to 1.01's; new EBOOT + regulation only) | yes | yes |
 | 1.03 | **1 Apr 2014** | **no** | — |
-| 1.04-1.07 | not obtainable (never archived) | — | — |
+| 1.04, 1.05, 1.07 | not held (no download address found) | — | — |
+| 1.06 (EU package, added 27 Nov 2026) | 26 Jun 2014 | no | — |
 | 1.08 | 9 Sep 2014 | no | — |
 | 1.09 | 8 Oct 2014 | no | — |
 | 1.10 | 26 Nov 2014 | no | — |
@@ -48,7 +49,9 @@ c000100_pl/_sfx/_snd and drops 5 params from the regulation, 252 -> 247).
 - A patch cannot delete disc files: on a PS3 with 1.03+ installed, the v1.00 disc's copies are still in GameData,
   just never referenced. The text is physically gone only from the Scholar disc, whose GameData was built from the
   [same tree as 1.10](1.08-to-1.10.md#1-read-order-there-is-no-single-order), 78 minutes later on 26 Nov 2014.
-- Missing 1.04-1.07 does not matter: the removal is already in 1.03, and 1.08 / 1.09 / 1.10 confirm it stayed out.
+- Missing 1.04, 1.05 and 1.07 does not matter: the removal is already in 1.03, and 1.06 / 1.08 / 1.09 / 1.10 confirm
+  it stayed out. (1.06 was checked on 27 Nov 2026 by searching its `PatchData.bhd` for the file names. The same
+  search finds all 51 in 1.01 and 1.02 and none in 1.03, 1.08 and 1.10.)
 - PC Dark Souls II, checked 2026-10-27: no PC build has the files, from a pre-release build on 31 Mar 2014 on. That
   build's regulation is 1.04, the same as PS3 1.03's. So the cut was in the tree by 31 March and came before the PC
   version. See [cut text on PC](cut-text-on-pc.md).

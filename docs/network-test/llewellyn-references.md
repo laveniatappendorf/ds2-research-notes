@@ -53,4 +53,4 @@ for all of these ids, so vanilla PC is almost certainly the same.
    past version survives only as EnemyDefaultLogicParam 721100 and EnemyEquipWeaponParam 72110000; no enemy row or
    generator places him.
 
-Print a text: `fmg.py <ItemName.fmg | DetailedExplanation.fmg> <id> <id>` (DS2 Network Test\tools, `-X utf8` for Japanese).
+Print a text: `fmg.py <ItemName.fmg | DetailedExplanation.fmg> <id> <id>` (Research\DS2 Network Test\tools, `-X utf8` for Japanese).

@@ -7,9 +7,9 @@
 
 ## Summary
 
-- **The signal that works is the player's HP.** In an event script, `f130312()` returns the player's current HP. Count a death as `f130312() < 1`, but only after a reading above 0 has been seen in the same map load. HP goes **negative** when damage kills (-592, -394 and -41 in B50c; -218 in B57) and reads **exactly 0** after a kill-plane fall, so test `< 1`, not `< 0`. [live B50c, B57] [live 4 Nov, respawn watcher]
-- **A death ends in a loading screen, and the one thing we could carry across it was a global event flag.** The arena script writes "died" into a saved flag; the next map's script reads it. That is how a script in Majula could tell "died in the arena" from "left with the Aged Feather". A script global variable did not do the job. [live B50c]
-- **What failed:** the death count `f130308(0)` compared with a copy kept in script global variable 236 (`1:130122` / `f130122`). It sent the player back into the fight after an Aged Feather return (B50), and again when the comparison moved inside the arena (B50b). The B50c log shows the count comparison firing in the first log second after an arrival, with no death and no Feather. Do not use it as a death test. [live B50, B50b, B50c]
+- **The signal that works is the player's HP.** In an event script, `f130312()` returns the player's current HP. Count a death as `f130312() < 1`, but only after a reading above 0 has been seen in the same map load. HP goes **negative** when damage kills (-592, -394 and -41 in B50c; -218 in B57) and reads **exactly 0** after a kill-plane fall, so test `< 1`, not `< 0`. [live B50c, B57] [live 4 Nov, respawn watcher] (The builds we tested ran this test as `<= 1`, and the "seen" test `> 0` as `>= 0`: our script writer had the comparison opcodes swapped until 3 December 2026, see [Writing ESD files](writing-esd-files.md). Every death seen read 0 or below, so the result holds. [code])
+- **A death ends in a loading screen, and the one thing we could carry across it was a global event flag.** The arena script writes "died" into a saved flag; the next map's script reads it. That is how a script in Majula could tell "died in the arena" from "left with the Aged Feather". [live B50c] A script global variable was never shown to fail: the comparison that "failed" (below) was our writer's mistake. Whether a global variable survives a map load is untested.
+- **What failed, and why:** the death count `f130308(0)` compared with a copy kept in script global variable 236 (`1:130122` / `f130122`). It sent the player back into the fight after an Aged Feather return (B50), and again when the comparison moved inside the arena (B50b). The B50c log shows the count comparison firing in the first log second after an arrival, with no death and no Feather. [live B50, B50b, B50c] The cause was our script writer: it compiled the intended `f130308(0) > f130122(236)` with opcode 0x94, which the game runs as `>=`, so the test passed as soon as the count was stored and read back equal. [code] [inference for B50, where nothing logged the variable] A count test written with the right opcode (`>` = 0x92) was never tried.
 - **Ask first whether you need to detect anything.** A death respawns at the respawn record, so a retry point beside the arena (B44) or a real bonfire at the arena (B54, B55) removes the problem. The mod uses those now. The HP-based detection was retired on 10 Nov, and its code stays in `tools/specials.py`, unused. [live B44, B54, B55] [code]
 - **The trap:** a death, the Aged Feather, a Homeward Bone and the Darksign all end in the same load of the same map, so seen from the destination they are identical. Only a flag set *before* the load can tell them apart. [live B50c]
 
@@ -36,7 +36,7 @@ Both end with the game loading Majula, because the respawn record is Majula's. S
 |---|---|---|---|
 | `f130312()` | 【ステータス】プレイヤーのHP取得 | "[status] get the player's HP" | the death signal that worked |
 | `f130308(type)` | 【ステータス】プレイヤーの霊体タイプ別死亡回数を取得 | "[status] get the player's death count by spirit type" | the signal that failed (we only ever passed 0) |
-| `1:130122(id, value)` | 【フラグ】グローバル変数設定 | "[flag] set global variable" | the store that failed (variable 236) |
+| `1:130122(id, value)` | 【フラグ】グローバル変数設定 | "[flag] set global variable" | the store in the B50 designs (variable 236) |
 | `f130122(id)` | 【フラグ】グローバル変数取得 | "[flag] get global variable" | its read |
 | `1:130101(flag, value)` | 【フラグ】フラグを設定 | "[flag] set an event flag" | carries the death across the load |
 | `f6(flag)` | フラグの取得 | "get an event flag" | reads it |
@@ -86,7 +86,7 @@ The two conditions on `fight`:
 - `seen`: `ARM on && f6(HP_SEEN) == 0 && f130312() > 0`
 - `died`: `ARM on && HP_SEEN on && f130312() < 1`
 
-The HP_SEEN gate means a reading that never works (0 before the player object exists, say) cannot pass for a death. In the live runs it came on in the first second after arrival and never blocked a real death, so we never saw it needed. [inference]
+The HP_SEEN gate means a reading that never works (0 before the player object exists, say) cannot pass for a death. In the live runs it came on in the first second after arrival and never blocked a real death, so we never saw it needed. [inference] As built, the two tests ran as `f130312() >= 0` and `f130312() <= 1` (our writer's swapped opcodes, fixed in the reader on 3 Dec 2026), so a 0 reading before the player existed would have passed the gate. No false death was logged at any arrival. [code] [live B50c]
 
 **Majula's group 990014:** two seconds after every load (`f3() > 2`, RETRY_WAIT), it makes one decision.
 
@@ -151,30 +151,32 @@ The third row is a death test in everything but name: nothing reads HP, but the 
 
 The design: when the fight list sent the player to a special, the arena stored the death count `f130308(0)` in global variable 236 (`1:130122`) and armed the row. Majula, 2 s into its load, compared a fresh `f130308(0)` with `f130122(236)`. A count that had grown meant a death. The id 236 was picked because no FromSoftware event or talk script names it. [code] [data, scanned 8 Nov]
 
-Live result: **FAIL at step 4.** The Feather took the player to Majula, and Majula then warped them straight back into the fight. So Majula saw "count above the stored value" with no death. The note written then said script global variables most likely do not survive a map load, with "236 read 0 in Majula" as the evidence. We found no record of the variable being read directly (the read-only watcher came later, with B50c, and reads flags, not variables), so it stays an inference. [live B50] [inference]
+Live result: **FAIL at step 4.** The Feather took the player to Majula, and Majula then warped them straight back into the fight. So Majula's test passed with no death. The note written then said script global variables most likely do not survive a map load, with "236 read 0 in Majula" as the evidence. We found no record of the variable being read directly (the read-only watcher came later, with B50c, and reads flags, not variables), so it stays an inference. [live B50] [inference] **Corrected 3 Dec 2026:** the test the game ran was `>=`, not `>` (see B50c below), so it passed whether the variable kept the count or read 0. B50 can't tell whether variables survive a load. [code]
 
 ### B50b: the comparison moved inside the arena (8 Nov)
 
 If variables do not cross a load, compare inside the same load. B50b made the arena store the count at every armed load, set COUNT_OK when it read back equal, and set DIED when `f130308(0)` rose above the stored value while the fight ran. Majula retried only on ARM and DIED.
 
-Live result: **FAIL again.** The same symptom on a Feather return. [live B50b]
+Live result: **FAIL again.** The same symptom on a Feather return. [live B50b] (Explained 3 Dec 2026: "rose above" ran as `>=`, true from the moment COUNT_OK showed the store equal. [code])
 
 ### B50c: the HP signal, and the correction (8 Nov)
 
 The first guess for B50b's failure was that the death count itself rises on a Feather or Bone return (the return runs the respawn path). B50c therefore dropped the count and used HP, with HP_SEEN, and kept the count comparison as a marker (MARK_COUNT) beside the new one (MARK_HP0) so a log could show which signal saw what. B50c **passed**, and the log then overturned the guess: MARK_COUNT came on at 19:33:49, one second after the first arrival and in the same sample as COUNT_OK, with no death and no Feather. [live B50c]
 
-So the B50 and B50b loops came from the stored-count comparison itself, not from the Feather raising the count. The guess that the count rises on a Feather return is **withdrawn**. Do not use `f130308(0)` against a stored global variable as a death test. [live B50c]
+So the B50 and B50b loops came from the stored-count comparison itself, not from the Feather raising the count. The guess that the count rises on a Feather return is **withdrawn**. [live B50c]
+
+**Why the comparison fired (3 Dec 2026).** `tools/esdwrite.py` turned the `>` in `f130308(0) > f130122(236)` into opcode 0x94. The game's interpreter runs 0x94 as `>=` (0x91 `<`, 0x92 `>`, 0x93 `<=`, 0x94 `>=`, read from the exe; our writer and reader had them the other way round, and the writer was fixed on 4 Dec). With COUNT_OK on, the two sides were equal, so `>=` was true at once. That accounts for the whole B50c observation, with no need for the variable or the count to change. [code] [inference: nobody has re-run it with 0x92]
 
 What the log does and does not settle:
 
-- **Settled:** inside one load, within about a second of a store that read back equal (COUNT_OK on), `f130308(0) > f130122(236)` became true with no death. MARK_COUNT was never seen off again at later arrivals. [live B50c]
-- **Not settled:** which side moved. Either the variable no longer held the stored count a moment after the store (cleared, or scoped so that another group reads something else: MARK_COUNT lived in group 990007, a different group from the one that stored it), or `f130308(0)` returned a different number a moment later. The script cannot tell; nothing logged the variable's value. [inference]
-- The B50 explanation (variables lost at a map load) is not ruled out, but it is not what broke B50b, because B50b compared in the same group and the same load. [inference]
+- **Settled:** inside one load, within about a second of a store that read back equal (COUNT_OK on), `f130308(0) > f130122(236)` (as compiled: `>=`) became true with no death. MARK_COUNT was never seen off again at later arrivals. [live B50c]
+- **Not settled then:** which side moved. The 17 Nov reading was that either the variable or `f130308(0)` must have changed. Since 3 Dec neither has to: the test was `>=` (above). [code]
+- The B50 explanation (variables lost at a map load) is not ruled out, but nothing needs it: B50's test passed either way. [inference]
 
 ### Edge cases for an HP test
 
 - **Use `< 1`.** Damage deaths go negative (overkill), a kill plane leaves exactly 0. [live B50c, B57] [live 4 Nov]
-- **A trainer that locks HP at 1 defeats it.** The project's cheat table has a "Can't die" entry that holds the minimum HP at 1; with it on there is no death and no retry. [live B57 step 9] [inference for the retry]
+- **A trainer that locks HP at 1 defeats it.** The project's cheat table has a "Can't die" entry that holds the minimum HP at 1; with it on there is no death. [live B57 step 9] With `< 1` written as 0x91 there is no retry either. As the project built it (`<= 1`, above), HP held at 1 would have counted as a death. [code] [inference for the retry]
 - **A death in a boss rush must not retry.** Majula's check reads the run flag (104700). [code]
 
 ### A retry through Majula costs two loads (10 Nov)
@@ -202,6 +204,7 @@ What was left behind:
 | HP is exactly 0 after a kill-plane fall | watcher | [live 4 Nov] |
 | The count-vs-variable-236 comparison looped on a Feather return | player report, twice | [live B50, B50b] |
 | The count comparison fired a second after arrival, with no death and no Feather | log | [live B50c] |
+| Why: the writer compiled `>` as 0x94, which the game runs as `>=` | the exe's interpreter, the writer's table | [code, 3 Dec] |
 | "Variable 236 read 0 in Majula" | no direct read | [inference B50] |
 | "The count rises on a Feather return" | withdrawn | [inference B50b, withdrawn B50c] |
 | The load follows 13-14 s after HP goes below 1; back in about 20 s | log timestamps | [live B50c] |
@@ -233,8 +236,8 @@ What was left behind:
 
 ## Open questions
 
-- **Why did the count comparison fire within a second of the store?** Settling it needs a probe that copies `f130122(236)` and `f130308(0)` into event flags (a few bits at a time) once a second and a watcher that reads them. [untested]
-- **Do the other variable kinds hold a value across a load?** The name table lists four kinds: area (`130121`), global (`130122`), character-local (`130125`) and local (`130127`). Only the global kind was tried. [untested]
+- **Why did the count comparison fire within a second of the store?** Answered from the code on 3 Dec 2026: it was `>=` (above). A re-run written with 0x92 would confirm it. [untested]
+- **Do variables hold a value across a load?** The name table lists four kinds: area (`130121`), global (`130122`), character-local (`130125`) and local (`130127`). Only the global kind was tried, and that test (B50) could not tell. [untested]
 - **Other death-related functions in the name table were never tried:** `f130303` 【ステータス】死亡判定 ("[status] death judgement"), `f130302` HP割合取得 ("get the HP ratio") and `f130321` プレイヤーを殺した ("killed the player"). FromSoftware's event scripts call none of them. Its talk scripts call `f130301` (HP), `f130302` and `f130321`, but we did not check which character they read. [data, scanned 17 Nov] [untested]
 - **What does the argument of `f130308` select?** We passed 0, as the Majula talk script does. Other values are untested. [untested]
 - **A fall death.** We know a kill plane leaves HP at 0, but the retry was only run on damage deaths. [untested]

@@ -66,7 +66,7 @@ map". `1:140301` is 【グループ条件：フラグ】イベントフラグ比
 | 1 | 0, 1, 2 | The group-condition slot that gets the result; `f140001(slot)` reads it [inference] |
 | 2 | always 0 | Probably the dice slot to compare: every roll that feeds one of these goes into slot 0 [inference] |
 | 3 | 19 or 0 written in the call, or a script argument (14 for most Forlorn areas, 39 for the Forest) | The value compared with the roll |
-| 4 | 5 in 20 uses, 0 in three | The comparison kind. 5 reads as "<=": the scripts that split a roll into bands end on "<= 99", the top of the roll. 0 is probably "==" [inference] |
+| 4 | 5 in 20 uses, 0 in three | The comparison kind. 5 reads as "<=": the scripts that split a roll into bands end on "<= 99", the top of the roll. 0 is probably "==" [inference]. This is a command argument, read by the command's own code, not one of the bytecode comparison opcodes, so the opcode fix of 3 December doesn't touch it |
 
 **Who uses it.**
 
@@ -86,7 +86,9 @@ not set it; that would be the quickest way to test the invasions. [untested]
 
 - **In a condition of the next state.** This is what the Forlorn does and what the picker below does. [data; live B52]
 - **After a timer.** Majula's cat group rolls `1:1(0, 0, 50)` in a state's entry with a one-second timer
-  (`1:140511(0, 1, 3, 1)`), then reads `f1(0) > 0 && f1(0) < 10`, and so on, in bands. So a value survives a state change of
+  (`1:140511(0, 1, 3, 1)`), then reads `f1(0) >= 0 && f1(0) <= 10`, then `<= 20` and so on up to 50, in bands that tile the roll (0-10,
+  11-20 ... 41-50). Until 3 December 2026 this page showed `> 0 && < 10`, from a swapped comparison table in our decoder
+  (see [Writing ESD files](writing-esd-files.md)). So a value survives a state change of
   at least a second. [data]
 - **In the same state, in a condition.** The enemy AI does this about 5,400 times and 22 talk-script states do it. No event
   group we read rolls and reads one slot in one state (Majula's armour-shop pick rolls slot 1 and reads slot 0; see the

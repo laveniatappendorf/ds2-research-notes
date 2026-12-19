@@ -274,17 +274,19 @@ The fog gate follows the kill flag, with exceptions we saw but did not map:
   fog back at once, with no reload. [live A2]
 - Once inside with the flags cleared and no boss, clearing the fight flags did **not** release the fog: the running
   fight script owns it. [live A2]
-- In the load where a boss dies, the Last Giant's fog **did not come back** after the 1 s clear: the player walked out
-  before the warp. The log's explanation is that his fog script had finished. [live B9] [inference]
+- In the load where a boss dies, with the kill flag cleared 1 s after the kill, the fog **goes down for a moment and
+  comes back**: the Last Giant on 7 Dec 2026 and Heide's Dragonrider on 29 Nov, watched by eye; the tester's remark was
+  that every arena does the same. [live L21] (Until 7 Dec this said the Last Giant's fog did not come back, from one
+  walk-out in B9, 4 Nov, explained as "his fog script had finished". That was withdrawn: errata E-108.)
 - After the Twin Dragonriders' win the exit fog was down, so the player could leave before the warp. The tester's
   remark was that most other arenas keep their fog up in that gap; we did not test each arena. The Dragonriders' fogs
   are driven inside a shared boss routine (m20_21 group 7000), not by entities in the map's own groups. [live B39]
   [data]
 
-So the fog after a win is per arena. If your mod needs to hold the player in, or let them out, test that arena.
-[untested] An idea: leave the kill flag on after a win to keep the fog down for a "stay here" option; whether the fog
-is then down is not known (B59, step 5, not yet run). The idea assumes a cleared flag keeps most fogs up, which sits
-oddly with the Last Giant case above.
+So the fog follows the kill flag once the fight is over: cleared, the fog comes back about a second after the kill;
+left on, it stays down. In the L21 runs of 29 Nov (a "Stay" option that left the flag on) the fog was down and the
+player could walk out at the Last Giant and the Dragonrider. [live L21] The Twin Dragonriders' exit fog above is the
+one exception we saw. If your mod needs to hold the player in, or let them out, test that arena.
 
 ### The map-clear flag and the Bonfire Ascetic
 

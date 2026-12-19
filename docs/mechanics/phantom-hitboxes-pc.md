@@ -19,7 +19,7 @@ blocked by i-frames carries over to the first free frame, and some of those land
 test).
 
 Source: the video has no audio; its on-screen text was read from the author's 56 screenshots,
-`<local path> 2026-11-02 2058*-2110*.png`. It follows up his earlier clip,
+`Screenshot 2026-11-02 2058*-2110*.png`. It follows up his earlier clip,
 which seemed to show hits landing a frame late, and explains what was going on. The points it makes:
 
 1. Hurtboxes (character hit model) are one frame behind. The debug drawing matches the real data.

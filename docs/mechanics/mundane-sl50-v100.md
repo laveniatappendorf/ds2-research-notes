@@ -31,7 +31,7 @@ SL200, with every stat balanced). v1.00 also gave every weapon type the full bon
   help (iconHelp 909190), and that was a text fix: v1.00 code already used the lower of INT / FTH
   ([patches 1.01 to 1.03](../builds/1.01-to-1.03.md)).
 - Mundane infusion row (WeaponStatsAffectParam stats id + 9): base x0.5, STR / DEX scaling halved.
-- `WeaponTypeParam.mundane_scaling_mult` is 0 on every type in v1.00-1.03 and [first has values in 1.08](../builds/balance-vanilla-vs-scholar.md#3-weapons) (100 on most,
+- `WeaponTypeParam.mundane_scaling_mult` is 0 on every type in v1.00-1.03 and in 1.06, and [first has values in 1.08](../builds/balance-vanilla-vs-scholar.md#3-weapons) (100 on most,
   47-80 on a few, 0 on bows / crossbows in PC Scholar). Mundane obviously worked at launch, so v1.00 code cannot have
   multiplied by that field: **every weapon got the full bonus** (inferred; the v1.00 code was not traced). Community
   reports: a PC "1.06" update cut Mundane Avelyn 30 % and Mundane Santier's Spear 21.5 % (gameranx; Santier's
@@ -58,7 +58,7 @@ Every class has stat total = SL + 53, so SL50 = 103 points: all nine stats 11 wi
   powerstance attack). Treat swing times as +-30 %. One hit per swing.
 - Normal builds: uninfused, best STR / DEX split with STR + DEX = 61 (others 6: "all-in") or 41 (VGR / END / VIT /
   ADP 11 like the Mundane build: "balanced").
-- Availability: [v1.00 ground pickups](../builds/item-placements-vanilla-vs-scholar.md) (`DS2 Scholar\findings\item_placements.tsv`), ShopLineupParam (NPC, boss-soul
+- Availability: [v1.00 ground pickups](../builds/item-placements-vanilla-vs-scholar.md) (`Research\DS2 Scholar\findings\item_placements.tsv`), ShopLineupParam (NPC, boss-soul
   trades) and ItemLotParam2_Chr drops mapped to enemy families per map (`enemy_counts_families_v110_vs_pc.tsv`).
   Excluded as post-Shrine: Avelyn (Undead Crypt), Lucerne / Yellow Quartz Longsword (Wellager), Drakekeeper weapons
   (Dragon Aerie), Giant Warrior Club (memories), Curved Dragon Greatsword (Ancient Dragon soul).
@@ -106,9 +106,14 @@ Mundane-infusable too.)
   447 / 335 / 255, Raw 514 / 402 / 322. Below the Mundane Dagger (582 at 300) and far below the early halberds.
 - Patch history: [PC regulation 1.06](../builds/early-pc-builds.md#102-103) (2014-06-02, `DS2 Vanilla PC\2014-06-02`) moves it to WeaponStatsAffectParam
   1006030: Mundane base 0.5 -> 0.15 (Mundane = 30 + bonus), Raw 1.15 -> 1.1, base still 200. (100 + b -> 30 + b) is
-  -21.5 % at b = 225 (lowest stat 50), which matches the gameranx figure. PS3 1.08 / PC 1.04 (July 2014) and later:
+  -21.5 % at b = 225 (lowest stat 50), which matches the gameranx figure. PC 1.04 (July 2014) and later:
   base 200 -> 350, so Mundane = 52.5 + bonus, never better than plain (max 302.5 vs 350). PS3 1.03 still has the
-  v1.00 values; PS3 1.04-1.07 are not obtainable, so the PS3 date of the cut is unknown.
+  v1.00 values. **PS3 1.06** (data 26 Jun 2014; held since 27 Nov 2026) has both steps at once: the spear's
+  `weapon_stats_affect_id` is 1006030 (1000000 in 1.03), that row family carries Mundane x0.15 (row 1006039) and Raw
+  x1.1 (row 1006037), with all 101 fields of row 1006030 the same as in the PC 2 Jun 2014 regulation, and the base is
+  350 (`WeaponReinforceParam` 3250 `max_damage_physical`, against 200 in 1.03). PS3 1.04 and 1.05 aren't held, so on
+  PS3 both arrived somewhere in 1.04-1.06. The per-type `WeaponTypeParam.mundane_scaling_mult` is still 0 in all 125
+  rows of PS3 1.06, as in 1.03, and set in 131 of 132 rows in 1.08, so on PS3 it arrived in 1.07 or 1.08.
 - Scratchpad `santier_ar.py`. Gear that raises DEX (Cale's Helm +2, Work Hook +5 / ADP -3) frees at most a few points
   (lowest 10, about 210) and only if gear bonuses count toward requirements (not checked).
 

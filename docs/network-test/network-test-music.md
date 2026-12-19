@@ -9,7 +9,7 @@
 > `tools\fsb_ysplit.py batch` (Reproduce, at the end). Checks: for all 141 files the FSB header length, the counted MP3
 > frame / PCM length and the decoded length (FFmpeg via PyAV) agree within 0.2 s; none is silent; the 76 ambience files
 > October made are byte-identical to the new ones. October's files are kept in
-> `..\..\DS2 Network Test\music_old-miscut-2026-10-23\` (safe to delete).
+> `<local path>` (safe to delete).
 
 Question: what are the names of the BGM tracks in the network test?
 
@@ -17,7 +17,7 @@ Question: what are the names of the BGM tracks in the network test?
 "music" are the volume option labels), and the sound banks name tracks by number only. What can be given is a map-by-map
 list of the tracks, with their lengths, and the tracks themselves as playable files:
 
-**`<local path> Network Test\music\`**: `music\` (46 map tracks + 12 `smain` sounds), `ambience_y\` (the `y` streams,
+**`<local path>`**: `music\` (46 map tracks + 12 `smain` sounds), `ambience_y\` (the `y` streams,
 83 files), and `music.tsv` / `smain.tsv` / `ambience_y.tsv` (bank, sample, file, codec, rate, channels, header length,
 length, SHA-1 of the sample data, and "same as" for byte-identical samples). File names are `<bank>_<event>.mp3`, so
 `sm1002_m100200001.mp3` is event `m100200001` in bank `frpg2_sm1002`.
@@ -176,10 +176,10 @@ skipped the two PCM ones). Grouped by byte-identical sample data, **17 different
 
 ## Reproduce
 
-From `<local path> Vanilla`:
+From `<local path>`:
 
 ```
-uv run --no-project --python 3.12 python -I -X utf8 tools\fsb_ysplit.py batch "<local path> Network Test\sound" "<local path> Network Test\music\music" "frpg2_sm[0-9]*.fsb" --names m --tsv "<local path> Network Test\music\music.tsv"
-uv run --no-project --python 3.12 python -I -X utf8 tools\fsb_ysplit.py batch "<local path> Network Test\sound" "<local path> Network Test\music\music" "frpg2_smain.fsb" --tsv "<local path> Network Test\music\smain.tsv"
-uv run --no-project --python 3.12 python -I -X utf8 tools\fsb_ysplit.py batch "<local path> Network Test\sound" "<local path> Network Test\music\ambience_y" "frpg2_xm*.fsb" --tsv "<local path> Network Test\music\ambience_y.tsv"
+uv run --no-project --python 3.12 python -I -X utf8 tools\fsb_ysplit.py batch "<local path>" "<local path>" "frpg2_sm[0-9]*.fsb" --names m --tsv "music.tsv"
+uv run --no-project --python 3.12 python -I -X utf8 tools\fsb_ysplit.py batch "<local path>" "<local path>" "frpg2_smain.fsb" --tsv "smain.tsv"
+uv run --no-project --python 3.12 python -I -X utf8 tools\fsb_ysplit.py batch "<local path>" "<local path>" "frpg2_xm*.fsb" --tsv "ambience_y.tsv"
 ```

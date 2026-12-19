@@ -203,8 +203,8 @@ This is the recipe the Boss Arena uses for a list in the Herald's Talk. The ids 
    mod does: 5 categories, then pages of 10 / 10 / 9 / 4 / 9 for 42 fights. The cap counts rows that *pass the flag test
    when the list opens*, not the id range [code; untested].
 2. **Give every row an id and a group id.** The rows of one list must be a consecutive id range (`first`..`last`).
-   The mod: categories 9000-9004, fights 9100-9141, options 9300-9308 (the label ids are the same numbers); event groups
-   990200-990204, 990300-990341, 990500-990508.
+   The mod: categories 9000-9004, fights 9100-9141, options 9300-9307 (the label ids are the same numbers); event groups
+   990200-990204, 990300-990341, 990500-990507. Row 9308 and group 990508 are kept for the parked "Stay" mode.
 3. **Add the rows to `PluralSelectMenuParam`** (a loose param file; see [Editing params](../modding-scripts/editing-params.md)). Copy
    Gilligan's row 10 and set the five fields: `ladder_unlock_index` = the row id, `soul_cost` = 0, `esd_event_id` = the
    row's group, `global_event_flag` = the row's hide flag (or -1 for a row that is never hidden [live B36c]), `Unk04` = 1.
@@ -290,8 +290,10 @@ collected only at open: the new state shows only in the new list. Cancel goes ba
 map derives the complements from the saved settings at every load. [live B57 step 3: Restore picked three times in
 one visit, ON, OFF, ON, OFF, the list reopening with the new state each time; the group runs again every time]
 
-The mod shipped this with three settings (6 rows, 9300-9305; B57). A later change adds a three-way setting as one row per
-mode, where a pick moves to the next mode (rows 9306-9308): built, [untested] (B59).
+The mod shipped this with three settings (6 rows, 9300-9305; B57). A later change adds a setting with several modes as
+one row per mode, where a pick moves to the next mode: "After a win" (B59). Built with three modes (rows 9306-9308),
+whose row cycled correctly in a live test on 29 Nov (L21). The third mode, Stay, was then parked, so it now has two
+rows (9306-9307), and that two-row build hasn't been tested live yet [untested].
 `Unk04` = 0 rows would remove the complement flags (show while ON) [untested].
 
 ## Pitfalls and what failed
@@ -358,7 +360,7 @@ mode, where a pick moves to the next mode (rows 9306-9308): built, [untested] (B
 | Gilligan's ladder list is the window's only other user | data: 538 scripts scanned | B51 |
 | A 571 px row label showed fine | live | B36c (`tools/i18n.py` `NAME_PX`) |
 | Rules params / FMGs need a restart; scripts and per-map params are re-read at the next map load | live for scripts (B20d), per-map params (B13, B54) and a bonfire-name FMG (B12); rules params by inference | B20d, B13, B54, B12, B36 |
-| The three-way "After a win" row cycles | built only | B59 [untested] |
+| The "After a win" row cycles through its modes | live with three modes (29 Nov); the two-mode build not yet | B59, L21 |
 
 ## Tools
 

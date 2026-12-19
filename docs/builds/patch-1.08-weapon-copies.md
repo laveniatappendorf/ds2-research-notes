@@ -21,9 +21,12 @@ Image: `patch-1.08-weapon-copies.png` (ordinary icon left, copy right).
 - **Exact copies apart from the look.** Each WeaponParam row equals its original except for the item id and the model.
   The ItemParam row differs only in its icon, its sort position and the SpEffect field (-1 -> 0). The name and
   description are the original's word for word.
-- **When.** Not in the Network Test, PS3 v1.00-1.03 or PC up to 1.03 (June 2014). First in PS3 **1.08**, the oldest
-  later patch we have (1.04-1.07 can't be downloaded), and still in 1.09, 1.10, PS3 Scholar, vanilla PC 1.12 and PC
-  Scholar.
+- **When.** Not in the Network Test, PS3 v1.00-1.03 or PC up to 1.03 (June 2014). First in PS3 **1.06** (data
+  stamped 26 Jun 2014) and PC **1.04** (July 2014), the oldest later builds we hold on each platform, and still in
+  PS3 1.08, 1.09, 1.10, PC 1.05-1.12, PS3 Scholar and PC Scholar. PS3 1.04 and 1.05 aren't held, so on PS3 they
+  arrived somewhere in 1.04-1.06. (Until 27 Nov 2026 the oldest later PS3 patch we held was 1.08, which is where
+  this note's file name comes from. Checked that day: all seven ids are in WeaponParam and ItemParam of PS3 1.06
+  and of every PC build we hold from 1.04 to 1.12, and in none of PS3 1.03 and PC 1.03.)
 - **Nothing gives them out.** In PC Scholar no param (item lots, shops, NPC loadouts, starting classes, server-event
   lots) and none of 597 event, talk-script and map files holds any of the seven ids. They can only be had by editing
   the params or the save, which is why an "every weapon" list picks them up.
@@ -42,7 +45,8 @@ The author's information: they were a time-limited bonus, handed out through a c
 - **No shipped regulation ever lists the seven** (PS3 1.08, 1.09, 1.10, vanilla PC 1.12, PS3 Scholar, PC Scholar: no
   param row holds their ids). So the bonus must have come from a regulation pushed by the server, which swapped
   the chest's lot for a while and was later withdrawn. That's why the weapons sit in the files with nothing giving
-  them out.
+  them out. (The builds added on 27 Nov 2026, PS3 1.06 and PC 1.05-1.11, haven't been searched for this or for the
+  chest row above.)
 
 Not established: when the bonus ran, which weapon each player got and how the server chose, and whether the event
 weapons are the only time that slot was changed. None of that is in shipped data.
@@ -67,8 +71,10 @@ FromSoftware / Bandai Namco page was found (the Japanese fan pages cite the offi
   2014 threads only show them from datamined images. So the wiki's "Unused" label for those three is right, and the
   answer given on 16 Nov ("very likely the giveaway weapons") needs this correction: they were made for it, but
   only four of the seven were used.
-- **Patch:** wikidot says the files came with "Patch 1.06"; our data has them first in PS3 1.08, the Crown of the
-  Sunken King patch (PC 1.04, 18 July 2014). The first weapon event began on that DLC's launch day.
+- **Patch:** wikidot says the files came with "Patch 1.06", and the data agrees: they are in PS3 1.06 (data stamped
+  26 Jun 2014, on Sony's server from 6 Jul) and in its PC counterpart 1.04 (public 18 July 2014). The first weapon
+  event (22 July) began after that. An earlier version of this line paired PS3 1.08 with PC 1.04; that pairing was
+  wrong (PS3 1.08 goes with PC 1.06, see `Research\DS2 Vanilla PC\BUILDS.md`).
 
 Still not established from data: how the chest switches between its Soul Vessel lot and the server-event lot
 10045500 (whose shipped default is a Torch).

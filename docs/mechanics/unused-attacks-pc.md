@@ -122,12 +122,15 @@ Dropped on 12 Nov as combo moves:
 
 **The sorceress in the Network Test** (`ai105000`, sub-machine 2147483615):
 - She chose between both spells. State 1 rolls slot 0 to 0-20 (`1:1(0, 0, 20)`).
-- A roll between 0 and 10 casts the orb, `6:sub(20, 80, 3, 4, 50)`. Anything else casts the volley,
-  `6:sub(21, 80, 3, 4, 50)`. That is roughly half each.
-- A timer (`f2(3) ≥ 3.5 × f5101(0)`) spaced the casts.
+- A roll of 0-10 (11 of the 21 values) casts the orb, `6:sub(20, 80, 3, 4, 50)`. Anything else (11-20) casts the
+  volley, `6:sub(21, 80, 3, 4, 50)`. That is about 52 / 48.
+- A timer (`f2(3) > 3.5 × f5101(0)`) spaced the casts.
+- Corrected 3 Dec 2026 (errata E-104): before `esd.py`'s comparison fix the orb's window read as 1-9 (43 / 57) and the
+  timer as `≥`. This is a PS3 Network Test script, read with the comparison order of the PC interpreter; the PS3
+  interpreter wasn't checked (the bytecode is the same).
 - The NT's attack row already had the volley (EnemyBehaviorThirdParam 105010 group 2 = bullets 110501310 / 320 / 330).
 - Retail replaced this routine with an orb-only one, gated on attack 20 being ready.
-- This is the template for the restore in `<local path> patches and fixes.md`.
+- This is the template for the restore in `Prospective patches and fixes.md`.
 
 ## Other notable unused attacks (routed, so they have an animation path)
 

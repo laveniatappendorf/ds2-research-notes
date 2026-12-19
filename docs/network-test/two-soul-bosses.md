@@ -106,5 +106,5 @@ Scratch scripts (session scratchpad, not kept):
 - PC 3/14 `BossBattleParam` names, and `WorldMapList.list` for nt and vanilla;
 - every PC 3/14 item lot holding a boss soul, 64000000-64330000;
 - PC 3/14 row names containing the forest names, and the `CameraExFollowParam` past / present rows;
-- 2130xx / 2220xx names, with v1.00 placements from `DS2 Scholar PC\tools\bosses_pc.generators("vanilla")`;
+- 2130xx / 2220xx names, with v1.00 placements from `Research\DS2 Scholar PC\tools\bosses_pc.generators("vanilla")`;
 - `PlayerStatusItemParam` names 300090000-300200000.

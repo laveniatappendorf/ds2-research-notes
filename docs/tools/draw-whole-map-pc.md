@@ -5,7 +5,7 @@
 
 [The Network Test table's entry 16](cheat-table-port.md#3-draw-the-whole-map-on-retail) ("Draw the whole map", `..\..\DS2 Network Test\tools\drawall.py`) and the retail PS3
 port ([port: draw the whole map](port-map-draw.md), DS2V entry 13, [works live](port-live-check.md)) ported to PC Scholar 1.0.3.0:
-`tools\pcdrawall.py` and the new table `cheat-tables\DS2SPC.CT`.
+`tools\pcdrawall.py` and the new table `DS2SPC.CT`.
 
 **Status: works live from `pcdrawall.py` (2026-10-30)**: the author saw [the hidden PvP arenas](../unused/hidden-map-parts.md) with it on. The chain and the
 applied-collision offset are confirmed in the game (section 5). The table (`DS2SPC.CT`) ticks and re-applies after a
@@ -69,14 +69,14 @@ collision the mask is bit 0 plus the collision's own bit, as on the Network Test
     m10_10 + m10_04);
   - writes go through `pcmem.Game(write=True)`: Steam offline and the game's connections are checked, and every write
     is logged in `saves\pcmem_writes.log`.
-- `cheat-tables\DS2SPC.CT` (built by `tools\make_pc_ct.py`, Lua in `tools\ct_drawall_pc.lua`): one script entry,
+- `DS2SPC.CT` (built by `tools\make_pc_ct.py`, Lua in `tools\ct_drawall_pc.lua`): one script entry,
   "Draw the whole map". It works like the DS2V retail entry:
   - it finds GameManagerImp itself, with the module size and RTTI checked;
   - each collision's own mask is saved just before the first overwrite;
   - a 0.5 s timer re-applies when new maps load;
   - untick writes the saved masks back and recomputes;
   - a refusal writes "NOT ticked: <reason>" into the row.
-  How to load it: `cheat-tables\DS2SPC-README.md`.
+  How to load it: `DS2SPC-README.md`.
 - `tools\ct_pcmocktest.py`: the table's Lua in Lua 5.3 (CE 7.4's) against a fake x64 memory image laid out as above.
   It covers tick, a map loading while ticked, untick, not in-game and the wrong exe: **all pass**. `ct_luacheck.py`:
   both halves compile.

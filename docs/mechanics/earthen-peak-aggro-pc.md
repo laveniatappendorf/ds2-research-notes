@@ -6,8 +6,8 @@
 The author's question: enemies in Earthen Peak seem to aggro from much further away in Scholar than in vanilla PC (latest
 patch). Has the leash or aggro range changed?
 
-Builds: vanilla PC 1.12 (Steam install, per-map params via `DS2 Vanilla PC\tools\pcindex.py`, regulation in
-`DS2 Vanilla PC\1.12\regulation`) and PC Scholar 1.0.3.0 (`gamedata_for("pcsotfs")`, `DS2 Scholar PC\regulation`).
+Builds: vanilla PC 1.12 (Steam install, per-map params via `Research\DS2 Vanilla PC\tools\pcindex.py`, regulation in
+`Research\DS2 Vanilla PC\1.12\regulation`) and PC Scholar 1.0.3.0 (`gamedata_for("pcsotfs")`, `Research\DS2 Scholar PC\regulation`).
 Earthen Peak shares map m10_17_00_00 with Harvest Valley; "Earthen Peak" below = generators with z >= 150 (the beetle
 pool and up), bosses and NPCs left out: 62 enemies in 1.12, 66 in Scholar. Param layouts are the same size in both
 builds (LogicComParam 128, GeneratorParam 160, GeneratorRegistParam 16 bytes), so both decode with the PC Scholar defs.
@@ -72,7 +72,7 @@ GeneratorParam `LeashDistance` is 50 m on almost every Earthen Peak spawn in bot
 Question: does vanilla PC count Earthen Peak enemies as "in the dark" (13 m sight) where Scholar counts them lit (20 m)?
 **No.** Code and data agree in both builds.
 
-**Sight test.** Scholar FUN_14043BEF0, vanilla 1.12 FUN_00849660 (new Ghidra project `DS2 Vanilla PC\Ghidra Project`
+**Sight test.** Scholar FUN_14043BEF0, vanilla 1.12 FUN_00849660 (new Ghidra project `Research\DS2 Vanilla PC\Ghidra Project`
 DS2VPC, found by `scripts\SightHunt.java`: the only function that uses a 27.0 constant together with LogicComParam
 +0x4 / +0x8 / +0xc / +0x32; on DS2SPC it finds exactly FUN_14043BEF0). Same logic line for line: closer than
 `detect_distance` (+0xc) = noticed; range = `Unk04` (+0x4), or `sight_distance` (+0x8) when `Unk32` = 0 and the

@@ -57,7 +57,7 @@ Ring's red) are the colour code of the four quartz rings (Spell blue, Flame red,
 Network Test lists four starstone rings in the same block as the four quartz rings (seven ids apart, see "Ring
 order" below), in the same four elements (magic, fire, lightning, dark), and 星石 means "star stone". So the set is most likely the starstone rings, and the Old Sun Ring is
 most likely the Flame Starstone's art given to a new ring. Retail put the Old Sun Ring at 40480000, the id of the
-demo's name-only "Shield Crest Ring", so only the art links it to the starstones. **Confirmed 2026-11-09:** vanilla
+demo's "Shield Crest Ring" (a provisional name and placeholder text, no ring row), so only the art links it to the starstones. **Confirmed 2026-11-09:** vanilla
 PC keeps the four icons under the starstone ids, in id order blue (magic), red (flame), yellow (lightning) and
 purple (dark). The Flame Starstone's icon and the Old Sun Ring's are the same picture, pixel for pixel. The demo has no text or effect for
 the starstones. The wiki's guess that they "exploded in a Magic AOE" comes from the Old Sun Ring's likeness, and
@@ -85,7 +85,7 @@ whether the art was first drawn for a planned ring can't be told.
 **Ring of War (wiki 6).** The demo's own icon, unchanged in the JP test. In retail, id 40050000 became the Ring of
 Steel Protection, with the same +50 physical defence effect (see [the rings note](../network-test/armour-rings-spells-nt-vs-retail.md#same-id-same-ring-17)) and **a new icon** (an ornate
 oval signet). The demo's art came back in the Crown of the Ivory King DLC as the Ivory Warrior Ring
-(IC_0041030000, from v1.10 and PS3 / PC Scholar), shifted one pixel. After that shift the mean difference is 2.7
+(IC_0041030000; the file is in PS3 1.06 and PC 1.04 onwards, the named ring from PS3 1.08), shifted one pixel. After that shift the mean difference is 2.7
 out of 255, which is re-encoding noise; the same thing happened to the rainbow crystal's icon ([cut infusion crystals](../network-test/cut-infusion-crystals.md)).
 In the demo the ring isn't unused: it is an item-lot pickup with a working effect.
 
@@ -118,8 +118,10 @@ nine types each (0 physical, 1-4 the elements, [5-8 the statuses](../network-tes
 - So in the demo, a starstone that raised one element's attack would have been one script line per ring,
   `90[07](0, k:N)` with k = 1-4: the attack-side twin of the Dispelling Ring's `90[11](0, k:15)`. No demo effect uses
   command 7 with an elemental type, so it was never exercised, but nothing in the code limits it to type 0.
-- **Retail later built exactly that set.** The Scholar DLC's Sorcery / Lightning / Fire / Dark Clutch Rings
+- **Retail later built exactly that set.** The DLC-era Sorcery / Lightning / Fire / Dark Clutch Rings
   (41040000-41070000) are `100090[02](0, k:30)` for k = 1-4, +30 attack of one element, plus `100090[05](0, 80)`.
+  They belong to the original game's DLC patches, not to Scholar (corrected 2026-12-15): all four effect scripts are
+  in PC 1.04 (July 2014); the Lightning ring has its item row and name from PS3 1.06, the other three from PS3 1.08.
   Their gems use the same colour code (blue, yellow-green, red, purple). Retail's quartz rings give the type order:
   1 magic, 2 lightning, 3 fire, 4 dark.
 - The names pair too: the quartz rings are 晶石 ("crystal stone") and the starstones 星石 ("star stone"), in the same

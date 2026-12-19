@@ -71,7 +71,7 @@ Two rows also changed [a flag byte only](balance-vanilla-vs-scholar.md#1-which-p
 |---|---|---|---|
 | 13800000 | enemy 138000 / 138001 (model c1380, AI label 拷問人（亡者） "torturer (hollow)"), Huntsman's Copse only | Cracked Red Eye Orb 10 % | 20 % |
 | 13801000 | enemy 138010 / 138011 (same model, the whip carrier) | Bloodied Whip; Cracked Red Eye Orb 10 % | Bloodied Whip; Cracked Red Eye Orb 20 % |
-| 6000000 | not named by any EnemyParam row (dropper not identified yet) | Awestone 3 % | 12.5 % |
+| 6000000 | not named by any param: the exe rolls it on the death of any enemy whose `EnemyParam` byte +0x160 is set (34 types in v1.00, 40 in Scholar), and only while the player is in the Company of Champions (PC Scholar code, traced 9 Dec 2026) | Awestone 3 % | 12.5 % |
 
 Of the 83 new drop lots, 54 belong to enemies that spawn only on DLC maps and 27 to no enemy row that spawns
 (5035000-5037500 and a run of 6xx00100-style variants). Two concern base-map enemies, and both fill a reference
@@ -110,7 +110,6 @@ vanilla. Scholar's params grew to 456 weapons (vanilla 403) and 1,268 items (1,0
 ## 5. Open
 
 - What hands out the duplicate boss lots 60041000 / 60043000-60046001 (code? a fallback so key items can't be missed?).
-- The dropper of lot 6000000 (Awestone).
 - Balance changes beyond items (damage, scaling, poise in WeaponParam / PlayerDamageParam etc.): the patch work
   the author expects in the PS3 build. [Next comparison](balance-vanilla-vs-scholar.md).
 

@@ -30,9 +30,10 @@ it. The NG+ spot check is still open (see Open questions).
   arenas, clears Freja's saved-HP flags at every load, switches off the Rat bosses' invader group, and keeps Mytha's
   room drained. All of it was built from the data, and in NG there is little for it to act on. The rows still arrive,
   fight and win [live B11, B12, B15, B17, B19].
-- **Main traps:** the scripts of three NG+ features test `f132244 > 2`, which by the code reading is NG+2, not NG+; the
-  bonfire that governs a boss can differ from his arena bonfire (the Pursuer); and a fight add woken by a script flag is
-  missed by a search on `ActivationEventID1`.
+- **Main traps:** the bonfire that governs a boss can differ from his arena bonfire (the Pursuer); and a fight add woken
+  by a script flag is missed by a search on `ActivationEventID1`. (Until 3 December 2026 a third trap stood here: three
+  NG+ scripts read as testing `f132244 > 2`, NG+2. They test `>= 2`, NG+ and above; the old reading came from a swapped
+  opcode table in our decoder. [code])
 
 ### NG+ content is extra generator rows [data]
 
@@ -132,11 +133,12 @@ A real NG+ character at an unburnt bonfire should have the same total as an NG c
 Bonfire Ascetic burnt at that bonfire did the same, and it is permanent for that character. By the code, A10's 2 was
 cycle 1 and unlit.
 
-**The conflict.** Three scripts that mean "from NG+" test `f132244(bonfire) > 2`, and the ESD operator is a true "greater
-than" (opcode 0x94). With a total of 1 in NG, that is NG+2 and above. [data] [code] They are the Lost Sinner's add group,
-Black Gulch's coal-tar group (named 【再現】コールタールの出現_2周目から出現, "appears from the 2nd lap") and the Rat bosses'
-invader group. Either the developers counted from a different base in these scripts, or the character's cycle number is 2
-in NG. The four points above favour the first. A live read of the total settles it. [untested]
+**The three "from NG+" scripts agree.** The Lost Sinner's add group, Black Gulch's coal-tar group (named
+【再現】コールタールの出現_2周目から出現, "appears from the 2nd lap") and the Rat bosses' invader group test
+`f132244(bonfire) >= 2` (opcode 0x94, which the PC interpreter runs as "greater than or equal"). With a total of 1 in NG,
+that is NG+ and above, the same switch the spawn limit makes at a total of 2. [data] [code] Until 3 December 2026 this
+paragraph was "The conflict": our decoder had the comparison opcodes swapped, read the test as a strict `> 2` (NG+2), and
+set it against the four points above. A live read of the total would still confirm the cycle number. [untested]
 
 ### The same total picks the spawn limit [code]
 
@@ -181,11 +183,11 @@ is params only (m10_18 has no cycle check).
 
 | Map | Group | What it does with the cycle |
 |---|---|---|
-| m10_16 | 2147483462 | The Lost Sinner's "reproduce" part returns "do nothing" unless `f132244(16685) > 2`. |
-| m10_25 | 2147483489 | Black Gulch's coal-tar group wakes the Darksuckers on `f132244(arg) > 2`. |
-| m10_33, m10_34 | 118220 | The Rat bosses' invaders: `f132244(33660 or 34655) > 2` chooses the NG+ copy. |
+| m10_16 | 2147483462 | The Lost Sinner's "reproduce" part returns "do nothing" unless `f132244(16685) >= 2`. |
+| m10_25 | 2147483489 | Black Gulch's coal-tar group wakes the Darksuckers on `f132244(arg) >= 2`. |
+| m10_33, m10_34 | 118220 | The Rat bosses' invaders: `f132244(33660 or 34655) >= 2` chooses the NG+ copy. |
 | m10_14 | 2147483489 | Freja's prelude gate: `1:140711(0, 0, 0, 1, 0)`, read as "game cycle is 1". [inference] |
-| m10_02 | 2147483620 | The Firekeeper's house in Things Betwixt: `f132241() > 2`. |
+| m10_02 | 2147483620 | The Firekeeper's house in Things Betwixt: `f132241() >= 2`. |
 | m10_04, m10_14, m10_16, m10_19 | various | Shop lists and mimic chests call `1:140711` with 2 or 3 (arguments not decoded). |
 
 ### Flexile Sentry (m10_18) [data]
@@ -205,7 +207,7 @@ NG, where 4550 does not exist, so the order has never been seen to matter. [live
 How the pyromancers come, as the script is built:
 
 1. A group (15020, 【ボス：忘れられた罪人_ザコ起動】, "Lost Sinner: wake the adds") calls a preset with her generator, 848.
-2. The preset's "reproduce" part (group 2147483462) returns "do nothing" unless `f132244(16685) > 2`. 16685 is her arena
+2. The preset's "reproduce" part (group 2147483462) returns "do nothing" unless `f132244(16685) >= 2`. 16685 is her arena
    bonfire.
 3. In that case, while the fight is on (`1:140521`, ボス戦判定 "boss fight check") and her HP compares with 70 %
    (`1:140121`, HP割合比較 "HP ratio compare"), a small group (2147483460) sets flag **116020088**. The two checks and
@@ -221,8 +223,9 @@ block instead would pull in about 100 unrelated rows. [data] [code]
 Two Undead Jailer phantoms (6110, 6310; EnemyParam 302009; value 2) stand 21.4 and 21.1 m from the arrival, 6 m up, just
 outside the 20 m removal radius. They are force-deleted by hand. [data] [code]
 
-By the conflict above, the pyromancers come at a total of 3 or more: an NG+2 character, or an NG character with two
-Ascetics burnt at 16685. One community page says Ascetics in NG do not bring them. We have not seen either. [untested]
+So the pyromancers come at a total of 2 or more: an NG+ character, or an NG character with one Ascetic burnt at 16685.
+(Until 3 December 2026 this said a total of 3, NG+2, from the swapped decoder reading above.) One community page says
+Ascetics in NG do not bring them. We have not seen either. [untested]
 
 ## The other arenas
 
@@ -318,7 +321,8 @@ switched off. See [Removing enemies](removing-enemies.md).
 |---|---|---|---|
 | "Write 3 for NG+2" in the first plan | The byte is `(cycles << 1) | lit`; 3 is cycle 1, lit | Write 5 | code, W16 |
 | A10 wrote 2 | One cycle, but unlit | Write 3 | A10 gave the HP step; the menu was not looked at |
-| The first reading "a fresh NG has total 2" | It came from a label, "from the 2nd lap", on a script that tests `> 2` | The cap, the GameClear threshold and the data say 1; the three scripts say 2. Open | 17 Nov |
+| The first reading "a fresh NG has total 2" | It came from a label, "from the 2nd lap", on a script read as testing `> 2` | The cap, the GameClear threshold and the data say 1, and the three scripts, read right, test `>= 2` and agree | 17 Nov; 3 Dec |
+| Three NG+ scripts read as NG+2, "in conflict" with the exe | Our decoder had ESD opcodes 0x91-0x94 swapped (`<` read as `<=` and so on) | Read from the exe's interpreter: `>= 2`, NG+ | code, 3 Dec |
 | The Lost Sinner's pyromancers were not unlimited | `bosstable.py` follows `ActivationEventID1`; theirs is `ActivationEventID2` | `EXTRA_GENS` by hand | 5 Nov data |
 | Flexile's knight 4550 outside the removal rule | NPC type, and 10 m above the 8 m window | By-hand removal, after the ship flag | 5 Nov data |
 | Heide's, the Old Dragonslayer's and the Blue Smelter's phantoms outside the rule | NPC types at 4 to 10 m | By-hand removal | 5 Nov data |
@@ -349,7 +353,7 @@ his fight generators name 34650. [data]
 | Mytha's room stays drained at every load | the patched group, played twice | live B25, B50 |
 | The Lost Sinner passes with the mod | all bosses worked | live B19 |
 | The pyromancers wake through group 2147483460's flag, behind the total check | script read | data |
-| Group 118220 chooses the Rat invaders' copy on `f132244 > 2` | script read | data |
+| Group 118220 chooses the Rat invaders' copy on `f132244 >= 2` | script read | data |
 | Deleting group 118220's row leaves both Rat fights playable | both fights played | live B15 |
 | Value 1 is always present in the Dark Chasm of Old (the Darklurker, NG) | the chasm is all value 1, condition byte 0 or 1 | data; live B19 |
 | A flag in `AppearanceEventID` with a 2 beside it marks NG+ (the Wharf and others) | the community sheet's tags | inference |
@@ -373,7 +377,8 @@ The sweep behind the tables (a loop over every map's generators on top of `gens_
 ## Open questions
 
 - **The NG+ spot check.** Run recipe B at 16685, 18650, 31655 and 36665 with 3 and 5, then burn a real Ascetic at one, then
-  play a real NG+ save. This also settles the total, the tier table and the Lost Sinner's threshold. [untested]
+  play a real NG+ save. This also confirms the total, the tier table and the Lost Sinner's threshold (`>= 2` in the
+  script). [untested]
 - **What is the character's cycle number in NG?** Read `[[[GameManagerImp+0xa8]+0xc0]+0x68]` live in NG and NG+. [untested]
 - **Does `AppearanceEventID` feed the three methods?** The condition records were not traced. [untested]
 - **What do 10, 30 and 50 do?** [untested]

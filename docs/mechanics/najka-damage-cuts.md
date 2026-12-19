@@ -83,5 +83,5 @@ Neither changes during the moves above.
   supports it.
 
 Tools: `tools\tae_pc32.py` (vanilla PC 32-bit TAE), `tools\hitparts.py` (hit-capsule damage parts),
-`tools\nmb_events.py` (morpheme event tracks, PC Scholar networks). Ghidra: `DS2 Scholar PC\Ghidra Project\script.cmd
+`tools\nmb_events.py` (morpheme event tracks, PC Scholar networks). Ghidra: `Research\DS2 Scholar PC\Ghidra Project\script.cmd
 FuncAt.java` / `FindOffsetUses.java` (0x1B198 = 111000, 0x770, 0x28D, 0x26C).

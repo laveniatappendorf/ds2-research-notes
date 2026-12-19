@@ -154,7 +154,7 @@ was found that names them.
 
 ## Tools
 
-`DS2 Vanilla\tools\unused_models\` (scratch-grade, run with `uv run --no-project --python 3.12 --with numpy --with
+`Research\DS2 Vanilla\tools\unused_models\` (scratch-grade, run with `uv run --no-project --python 3.12 --with numpy --with
 pillow --with scipy python -I -X utf8`; they write their pickles next to themselves or in the current folder):
 `chrsurvey.py <game> <out.pkl>` (every character FLVER: size, triangles, bone names, materials), `spawned.py <game>`
 (models spawned per map), `chrsheet.py <game> <out.png> <model>...` (contact sheet; objects too), `chrrefscan.py <game>

@@ -10,7 +10,7 @@ Short answer:
 
 - **Scholar, or vanilla 1.08+ with the DLCs:** the Old Knight Hammer, by about 25 % per hit.
   - Both weapons need exactly the same gear (Strength Ring + Vessel Shield), so the gear doesn't separate them.
-  - The hammer was [buffed to 500 base in 1.08](../builds/balance-vanilla-vs-scholar.md#3-weapons) and takes Raw well, having no scaling to lose.
+  - The hammer was [buffed to 500 base](../builds/balance-vanilla-vs-scholar.md#3-weapons) by PS3 1.06 / PC 1.04 (the Strength Ring itself is first in 1.08) and takes Raw well, having no scaling to lose.
 - **PS3 v1.00 to 1.03 (no DLC):** neither weapon is usable. No gear raises Strength in those builds, and both miss
   their requirement by a long way.
 
@@ -22,7 +22,7 @@ Static data only (params and effect scripts); nothing checked in game.
 |---|---|---|
 | Requirements | STR 26 / DEX 4 | STR 30 / DEX 6 |
 | Two-handed STR needed (half, rounded down) | 13 | 15 |
-| Physical +0 / +10 | 180 / 360 | 200 / 400 in v1.00-1.03 and PC up to 2014-06-02; **250 / 500 from PS3 1.08 / PC 1.12 and Scholar** |
+| Physical +0 / +10 | 180 / 360 | 200 / 400 in v1.00-1.03 and PC up to 2014-06-02; **250 / 500 from PS3 1.06 / PC 1.04 and in Scholar** (PS3 1.06, PC 1.04 and 1.05 read 27 Nov 2026; PS3 1.04 and 1.05 aren't held) |
 | STR scaling (+10) | 1.2 x the STR bonus (Raw 0.3, Mundane 0.6) | none |
 | Weight | 12 | 18 |
 | Durability | 70 | 30 |

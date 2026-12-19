@@ -8,7 +8,7 @@ disc is the US v1.00 game, byte for byte.** Only the disc identity and the serve
 
 ## 1. Files
 
-- Same 152 files as the US disc. Against the **original** US disc (`..\..\DS2 Vanilla\iso-backup`, SHA-1 b17a8e7c...),
+- Same 152 files as the US disc. Against the **original** US disc (`<local path>`, SHA-1 b17a8e7c...),
   **147 are byte-identical**: EBOOT, regulation, GameData.bdt / .bhd, InstallData.bdt / .bhd, sound, movie, fonts,
   shaders, effects, trophies, the XMB pictures, the system update.
 - The 5 that differ are the disc identity: PARAM.SFO, LIC.DAT, PS3_DISC.SFB, and the two server lists.

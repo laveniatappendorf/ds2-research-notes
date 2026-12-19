@@ -25,7 +25,7 @@ competing formulas. Predictions: `tools\ar_predict.py` (`spawns`, `predict [set]
    Black Knight weapons ...) reads as "spells only, no resins"; the calculator also bars resins on element- and
    status-infused weapons but lets spells onto any infusion.
 
-Questions 3, 5 and 6 decide the claw + Dark Weapon build (`<local path>`):
+Questions 3, 5 and 6 decide the claw + Dark Weapon build (`ds2-claws-dark-weapon.md`):
 if dark follows Faith alone, INT can stay at Dark Weapon's 16.
 
 ## Design

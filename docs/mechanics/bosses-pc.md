@@ -27,7 +27,8 @@ Full output: `bosses_pc.txt` (every fight), `bosses_pc.tsv` (every changed field
 - **No boss's own fight AI was rewritten.** The large AI differences come from new behaviour modes for Scholar's new
   [enemy placements](../builds/placements-balance-pc.md#1-enemies) (extra Pursuers, Dragonriders, a second Chariot, more Gargoyles), which the boss fights never run.
   The real fight-AI changes are small: Aldia gained retry / timeout fail-safes, the Lost Sinner and Sir Alonne had a
-  close-range escalation counter reworked, and the Lost Sinner had a broken range check fixed.
+  close-range escalation counter reworked (a fourth check), and two of the Lost Sinner's branches that read it were
+  widened to take its new top step.
 
 ## Scholar step (1.10 → PC): every boss change
 
@@ -92,19 +93,26 @@ builds) can reach it. Of 528 / 485 scripts, 182 have own changes in the Scholar 
     timeout (1–8 s). The new debug labels read "attack failed" and "action N: … failed". In 1.10 these states waited
     for the attack to finish with no way out, so this looks like a fix for Aldia stalling.
   - **The Lost Sinner and Sir Alonne: close-range counter.** No other enemy has this counter. Their upper logic (group 11)
-    runs rounds of checks; at each check, if the target is within 5 m (`f7001() < 5`, very likely the distance), it
-    raises logic slot 4 by one step (0 → 37 → 38 → 39). Their approach / circling routine reads 39 ("close at three checks
-    in a row") and breaks off after 2 s so they commit to an action. In 1.10 a round has three checks. On PC it has four,
-    and a fourth close check raises the counter to 40, which no script reads. The effects:
-    - staying close the whole round now holds 39 only from the third check to the fourth, not to the end of the round;
-    - close / close / far / close now also reaches 39;
+    runs rounds of checks; at each check, if the target is within 5 m (`f7001() > 5` false, very likely the distance), it
+    raises logic slot 4 by one step (0 → 37 → 38 → 39), so the slot counts the round's close checks. The routines that
+    read it test 38-40, that is at least two close checks: the Sinner's approach / circling routine then breaks off
+    after 2 s so she commits to an action, and Alonne's guard stance ends after its first second. In 1.10 a round has
+    three checks. On PC it has four, and a fourth close check can raise the counter to 40, which the readers also take.
+    The effects:
+    - the readers pass once two of the round's four checks have found you close, where 1.10 had three checks to do it
+      in; past that, 39 and 40 pass alike, so the extra step changes nothing;
     - when the second close check falls on the third check, the counter reaches 38 and the round ends without its fourth
-      check (that branch jumps past check 4, which looks like a slip).
+      check (that branch jumps past check 4, which looks like a slip; 38 already passes, so the readers see no
+      difference).
+    (Corrected 3 Dec 2026, errata E-104: until then the readers were decoded as `> 38 && < 40`, 39 only, so this bullet
+    said they read only 39, that 40 went unread, and that staying close held 39 for a shorter time on PC.)
     Alonne's PC logic also takes the Sinner's start condition (slot 5 = 0). It carries an exact copy of the old
     three-check counter as group 100, and nothing in the scripts shows when that group runs.
-  - **The Lost Sinner: impossible test fixed.** Two of her branches tested `slot 4 > 38 and < 39`, which no step can
-    pass, so they never ran in 1.10. PC tests `< 40`, so at 39 she now repositions (50 % roll) or turns to face you
-    (60 %) instead of carrying on.
+  - **The Lost Sinner: two branches widened to the counter's new top step.** Two of her branches test slot 4 `>= 38 &&
+    <= 39` in 1.10, so after two or three close checks she repositions (a 50 % roll, against 20 % otherwise or 40 % with you more than 90° off her front) or turns to
+    face you (60 %) instead of carrying on. PC tests `<= 40`, so they still run when the new fourth check raises the
+    counter to 40. (Until 3 Dec 2026 this read as "impossible test fixed": the old decoder printed 1.10's test as
+    `> 38 and < 39`, which no step passes, and PC's as 39 only. Errata E-104.)
   - **Freja's spiders** (all of Brightstone Cove's, including the 12 in the boss fight): the behaviour script was renamed
     ai203000 → ai203001 and largely rewritten (~500 changed lines: new approach and attack-choice routines). Freja's
     own AI is unchanged.

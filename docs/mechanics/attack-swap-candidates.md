@@ -22,7 +22,7 @@ affected rows are marked *combo*:
 uv run --no-project --python 3.12 python -I -X utf8 tools\pcmem.py attackswap <script> <donor> <attack> on
 ```
 
-Run it from `<local path> Scholar PC`, with the game running (Steam offline) and the area loaded:
+Run it from `<local path>`, with the game running (Steam offline) and the area loaded:
 - It rewrites every place the enemy's loaded behaviour script asks for the **donor** attack so that it asks for the
   unused **attack** instead. The enemy then uses the unused one wherever it used to use the donor, until the area
   reloads.

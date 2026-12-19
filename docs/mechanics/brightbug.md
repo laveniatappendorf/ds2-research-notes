@@ -120,12 +120,16 @@ the Darksign (both 88) and the Homeward Bone (92). Which bit is which is not tra
 | Network Test (US and JP) | absent |
 | PS3 v1.00, 1.01, 1.02, 1.03; Japanese disc | absent |
 | PC 2014-03-31, 2014-04-24, 1.02, 1.03, 2014-06-02 | absent |
+| PS3 1.06 (added 27 Nov 2026) | present |
+| PC 1.04, 1.05, 1.06, 1.07, 1.10, 2015-02-20, 2015-04-01, 1.11 (added 27 Nov 2026) | present |
 | PS3 1.08, 1.09, 1.10 | present |
 | PS3 Scholar, PC 1.12, PC Scholar | present |
 
-So the Brightbug arrives with the DLC-era patches, first seen in **PS3 1.08** - the same patch as the
-[seven look-only weapon copies](../builds/patch-1.08-weapon-copies.md). PS3 1.04-1.07 are unobtainable, so the exact patch could
-be a little earlier. The slot numbers and both values are identical in every build that has it.
+So the Brightbug arrives with the DLC-era patches, first seen in **PS3 1.06** (data stamped 26 Jun 2014) and its PC
+counterpart **1.04** (July 2014) - the same builds as the
+[seven look-only weapon copies](../builds/patch-1.08-weapon-copies.md). PS3 1.04 and 1.05 aren't held, so on PS3 the exact patch
+could be one of those. The slot numbers and both values are identical in PS3 1.08, 1.09, 1.10, PS3 Scholar, PC 1.12
+and PC Scholar; the builds added on 27 Nov 2026 were checked for the row only, not for its values.
 
 ## 6. Open
 

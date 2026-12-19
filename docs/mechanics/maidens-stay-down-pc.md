@@ -38,7 +38,7 @@ they?
   - So something else about the knockdown has to combine with the event; the most likely candidate is which damage
     state machine the hit sends the enemy into. Section 4.
 - **Fix (for a mod):** delete that event from `a00_16_0740` in `c1050.nmb`. Listed in
-  `<local path> patches and fixes.md`. Untested.
+  `Prospective patches and fixes.md`. Untested.
 
 ## 1. What was ruled out, and how
 

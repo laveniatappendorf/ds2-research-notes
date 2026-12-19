@@ -119,7 +119,7 @@ while the floor-loader state is unknown, keyboard steering while the pad buffer 
 `make_ct.py` regenerates **DS2NT.CT** through them: proven equivalent to the previous table (same 307 entries, ids,
 addresses and types; the Lua differs only by the K block, comments, and branches the demo's values never reach;
 Lua 5.3 compile clean; old table in `Ghidra Project\export\win\port\DS2NT_before_port.CT`).
-`..\tools\make_ct_vanilla.py` writes **..\cheat-tables\DS2V.CT** (12 script entries + base finder; README next to it)
+`..\tools\make_ct_vanilla.py` writes **DS2V.CT** (12 script entries + base finder; README next to it)
 and `..\tools\ct_mocktest.py` runs it against a fake memory image built from the retail layout: 36 / 36 checks (base
 finder, chains, draw-all over two map instances with a reload, world speed, the body entries, free camera, a full
 Teleport and Ghost flight and landing, AI freeze). None of it has touched the retail game.

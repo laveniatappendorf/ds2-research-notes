@@ -10,6 +10,7 @@ How the game changed between discs, patches and PC builds.
 | [Dark Souls II PS3: Asian disc (BLAS50640, En/Zh/Ko) vs US disc (BLUS41045)](asia-disc-vs-us.md) | From the data |
 | [Dark Souls II PS3: Japanese disc (BLJM61113) vs US disc (BLUS41045)](jp-disc-vs-us.md) | From the data |
 | [Dark Souls II PS3: patch 1.01 -> 1.02 -> 1.03](1.01-to-1.03.md) | From the data |
+| [Dark Souls II PS3: patch 1.03 -> 1.06 -> 1.08](1.03-to-1.08.md) | From the data |
 | [Dark Souls II PS3: patch 1.08 -> 1.09 -> 1.10, and the PatchData / DlcData read order](1.08-to-1.10.md) | From the data |
 | [Dark Souls II PS3: v1.00 vs patch 1.01](v1.00-vs-1.01.md) | From the data |
 | [Enemies per location: vanilla patch 1.10 vs PC Scholar (2026-10-25)](enemy-counts-v110-vs-pc.md) | From the data |

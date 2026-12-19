@@ -92,14 +92,15 @@ she lines up, the leap is dropped. So a leap almost always starts with you 9.5-2
 and step distance 5 (the network's long back step, `a00_11_0031_StepBackRightLong`, StepDistance blend 0-5). It is
 not an attack. The combat loop (`G2147483643`, state s3) rolls after every finished attack:
 
-- roll 1-9: the step routine;
-- roll 1-24, you within 5 m and 60° or more off her nose: the step routine;
-- roll 1-24, you 5 m or further: strafing for 5-7 s (`G2147483639(5, 7, 4, 25)`, ends if you come within 4 m or pass 25 m);
+- roll 1-10: the step routine;
+- roll 1-25, you within 5 m and more than 60° off her nose: the step routine;
+- roll 1-25, you over 5 m away: strafing for 5-7 s (`G2147483639(5, 7, 4, 25)`, ends if you come within 4 m or pass 25 m);
 - otherwise she picks the next attack at once.
 
-The step routine does nothing unless you are **within 7 m**. Then 64 % of the time she steps back if you are within
-90° of her front, otherwise she sidesteps. So after an attack the hop back comes about 6 % of the time with you in front
-of her and about 15 % with you at her side within 5 m. Behind her she only sidesteps. **Corrected 13 Nov:** the step
+The step routine does nothing unless you are **within 7 m**. Then 65 % of the time (a roll of 1-65) she steps back if
+you are within 90° of her front, otherwise she sidesteps. So after an attack the hop back comes about 6.5 % of the time
+with you in front of her and about 16 % with you at her side within 5 m. (Corrected 3 Dec 2026, errata E-104: the rolls
+were read as 1-9, 1-24 and 1-64 before `esd.py`'s comparison fix, giving about 6 % and 15 %.) Behind her she only sidesteps. **Corrected 13 Nov:** the step
 blend runs from StepDistance 0 (`a00_11_0010_StepFrontRightShort`, no travel) to 5 (the long steps, **20 m** of
 travel each, measured in the exported clips), and the hop back asks for 5. So the hop is most likely about 20 m, not
 5 m: it leaves you roughly 20-27 m away, where her next roll is a leap about half the time (19-25 m band).
@@ -128,24 +129,39 @@ Choosing a leap is a dice roll; the leap itself has no randomness. Inputs to the
   (EnemyBehavior*Param 679000, `atk_cooldown_min/max`): leaps 14 and 15 **none**, grab 16 **15 s**, attack 21 15 s,
   attack 22 (her main long-range attack) **25 s**, attack 23 20 s.
 
-Leap share of the roll (approximate, rolls 1-99 by band):
+Leap share of the roll (rolls 1-100 by band, each band's windows tiling 1-100; a blocked pick re-rolls):
 
 | your distance | everything ready | 22 cooling down | 16 cooling down | both cooling down |
 |---|---|---|---|---|
-| 8-15 m | 61 % | 67 % | 51 % | 58 % |
-| 15-19 m | 61 % | 76 % | 51 % | 68 % |
-| 19-25 m | 51 % | 85 % | 38 % | 77 % |
-| over 25 m | 25 % | 74 % | 17 % | 63 % |
+| 8-15 m | 60 % | 67 % | 50 % | 57 % |
+| 15-19 m | 60 % | 75 % | 50 % | 67 % |
+| 19-25 m | 50 % | 83 % | 38 % | 75 % |
+| over 25 m | 25 % | 71 % | 17 % | 60 % |
+
+Corrected 3 Dec 2026 (errata E-104): before `esd.py`'s comparison fix each band read as 1-99 with every window one
+short, and this table read 61 / 67 / 51 / 58, 61 / 76 / 51 / 68, 51 / 85 / 38 / 77 and 25 / 74 / 17 / 63.
 
 So for 25 s after her long-range attack, staying far away makes a leap likely, not unlikely.
 
 - **After the roll**: closing to within 9.5 m while she lines up drops the leap (section 5); from over 20 m she walks
   to 15 m first.
-- **Not inputs**: her health. The only health check (`f5200() < 30`, for attack 20) sits behind
-  `f5703() > 1 && f5703() < 1`, which can never be true, so that branch is switched off. Nothing identifiable in the
-  script reacts to what the player did (healing, rolling), but most ezstate functions are unnamed.
-- **Unnamed gate**: when `f5703()` is between 3 and 98, the logic script sets slot 5 to 37, which turns the grab off.
-  The leap routines then also start with a turn routine (`G2147483619`). Possibly the number of players; not identified.
+- **Not an input for Aava: her health.** The only health check, `f5200() <= 30` for attack 20 (`G2147483642` s26), also
+  needs `f5703() == 1` (one left in the group; `f5703` is グループ人数 "group size", section 8), and the pick is only
+  committed with slot 5 set (s27, `f5900(5) != 0`). Slot 5 is set only for Lud & Zallen (next bullet), so Aava alone
+  never uses it. **A surviving twin can:** once one of Lud & Zallen is dead and the other is at 30 % HP or under,
+  attack 20 comes into the pick (routine 攻撃：遠ざかりステップ→行動２０ "attack: step away → action 20"; it can set
+  slot 5 to 38 as it ends, and the pick's usual route to attack 20 (s25) needs slot 5 = 37, so it may come only once;
+  not worked through). Read from the script, not seen live; that a pair counts as group size 2 is inferred from the
+  name. Nothing identifiable in the script reacts to what the player did (healing,
+  rolling), but most ezstate functions are unnamed.
+- **The Lud & Zallen gate**: when `f5703()` (group size) is 2-99, the logic script sets slot 5 to 37; nothing in either
+  script sets it back to 0 (searched both PC scripts for writes to slot 5: only this 37 and the 38 above). With slot
+  5 set, the grab (16) is offered only while the group size is 1, so the twins don't grab while both live, and the
+  survivor can. The leap routines start with a turn routine (`G2147483619`) while
+  the group size is 2-99.
+- **Corrected 3 Dec 2026 (errata E-104):** before `esd.py`'s comparison fix these read as `f5200() < 30` behind
+  `f5703() > 1 && f5703() < 1`, "which can never be true, so that branch is switched off", and the gate as group size
+  3-98, which would have left a pair of twins out.
 - Attacks 5 / 6 (close range) can't be used three times running: slot 6 / 7 bookkeeping in `G2147483618`.
 
 ## 7. The run-off, and a no-roll player (added later the same day)
@@ -153,20 +169,21 @@ So for 25 s after her long-range attack, staying far away makes a leap likely, n
 The author is on a no-roll run and found sideways running useless; that matches the data.
 
 **The run-off.** At the start of every combat cycle (`G2147483643`, state s2) she rolls 1-100. If you are **within 8 m**
-and the roll is under 20 (about **19 %**), she runs to a fixed spot (`G2147483620`, command 1:7005 over a range of
+and the roll is 1-20 (**20 %**; read as 19 % before the 3 Dec decoder fix, errata E-104), she runs to a fixed spot (`G2147483620`, command 1:7005 over a range of
 EventLocation ids) instead of attacking:
 
 - Aava (logic slot 5 = 0): `EventLocation_m50_37_00_00` rows **51000000 (-79.6, -23.4, -12.8)** and **51000001
   (-3.2, -23.4, -3.1)**, two spots about **77 m apart** in her arena (the arena entry is at (-88.5, -22.3, -30.0)). Which
   one she picks is decided by 7005 and can't be told from the script.
 - Lud & Zallen (slot 5 set to 37 by the logic script): rows 51001000-51001003, the four corners of a roughly 40 x 22 m
-  rectangle in the Expulsion Chamber (arrival (-379.0, -69.3, 351.6)). The same slot turns their grab off.
+  rectangle in the Expulsion Chamber (arrival (-379.0, -69.3, 351.6)). The same slot turns their grab off while both
+  live (section 6).
 
 On arrival she turns to face you, holds while you are within 15 m in front of her, and stops after 5 s from the start
 or when you come within 5 m. Then she rolls for an attack from wherever you are, usually the over-25 m band:
-ranged attack 22 65 % if ready, leaps 25 %, or 74 % if 22 is cooling down.
+ranged attack 22 65 % if ready, leaps 25 %, or 71 % if 22 is cooling down.
 
-**Rough leap risk per cycle while you stay within 8 m**: 19 % run-off x 25-74 % leap = about **5-14 %**. At 9.5-15 m
+**Rough leap risk per cycle while you stay within 8 m**: 20 % run-off x 25-71 % leap = about **5-14 %**. At 9.5-15 m
 it is about 60 % every cycle. Inside 8 m is still far safer, but not leap-free.
 
 **Sideways running can't beat the turn.** Running across her line at speed v swings her bearing at v / d radians per
@@ -226,7 +243,7 @@ entry; spot B (-3.2, -23.4, -3.1); Aava's generator 907 (6.8, -16.7, -13.2), 14 
   is the dash short enough to leave you within 20 m, where she can turn and leap at once.
 
 **But 25 m is a roll band, not a safety line:**
-- Over 25 m her ranged attack takes 65 % if ready. Leaps take about 25 %, or about 74 % if attack 22 is on its 25 s
+- Over 25 m her ranged attack takes 65 % if ready. Leaps take about 25 %, or about 71 % if attack 22 is on its 25 s
   cooldown.
 - A leap picked from over 20 m makes her dash back to 15 m (`G2147483615`): success = within 15 m (predicted
   position, f7018) and facing (s27, return 0). It **gives up after 5 s** (timer started on leaving s1; s43, return 1),

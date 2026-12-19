@@ -10,7 +10,7 @@ then **read live (read only) on the author's Warrior the same day: section 5**, 
 **C** = matched code in retail (with a Network Test twin where noted), **P** = probable, **L** = seen live.
 
 Used by `..\..\..\DS2 Network Test\tools\ct_equip.lua` / `ct_enemy.lua` through `ctprofile.py` ("vanilla"), the data
-from `..\..\tools\ct_items_vanilla.py`, the entries in `..\..\cheat-tables\DS2V.CT` (14-16).
+from `..\..\tools\ct_items_vanilla.py`, the entries in `DS2V.CT` (14-16).
 
 ## 1. The open questions, answered
 

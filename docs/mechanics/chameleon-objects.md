@@ -173,19 +173,19 @@ The author asked whether PS3 and PC vanilla share the tables. **Yes, exactly.** 
 1.03, 1.08, 1.09, 1.10, the JP disc, PC 2014-03-31 pre-release, 1.01, 1.02, the 2014-06-02 regulation update, 1.03
 and 1.12, and PS3 Scholar too. The only change over time: the four DLC rows (50350000-50380000) appear in PS3 1.08 and
 are the same in PS3 1.10 and PC 1.12. Stock copies (MapObjectInstanceParam +0x18 == 0x22): 4 of every form in PS3
-v1.00, PS3 1.10 and PC 1.12 (78 forms, all exactly 4; so at most 4 disguised per area there, against PC Scholar's 6).
+v1.00, PS3 1.10 and PC 1.12 (78 forms, all exactly 4; so probably at most 4 disguised per area there, against PC Scholar's 6; the original's code wasn't read).
 Chameleon floor values per map: identical too (PS3 1.10 and PC 1.12 both 2 x 1216, 0 x 239, 3 x 93, map by map; PS3
 v1.00 the same minus the DLC maps). The vanilla PC MSBs use the PS3 layout in little-endian (msb2 pc=False, shift 0).
 So PC Scholar (and probably PS4 / Xbox One Scholar, not checked) is the only version with a different list.
 Scripts (scratchpad, not kept): AreaParam compare across all regulation folders; stock + floor count via gamedata
-(PS3) and `DS2 Vanilla PC\tools\pcindex.py` read (PC 1.12 Steam install). Vanilla PC exe's own copy count not checked.
+(PS3) and `Research\DS2 Vanilla PC\tools\pcindex.py` read (PC 1.12 Steam install). Vanilla PC exe's own copy count not checked.
 
 ## Renders
 
 All 73 models rendered with textures from PS3 Scholar (BLUS31528) on 14 Nov 2026: `chameleon-objects\renders\<model>.png`
 (front, side, back, three-quarter; label = the model's material names, often the developers' Japanese labels such as
 樽 "barrel", 木箱 "wooden box", 卵 "egg"), per-area pages `chameleon-objects\areas_*.png`, descriptions in
-`chameleon-objects\names.tsv`. Tool: `DS2 Scholar PC\tools\chameleon_render.py` (textures from the object's binder,
+`chameleon-objects\names.tsv`. Tool: `Research\DS2 Scholar PC\tools\chameleon_render.py` (textures from the object's binder,
 then the map texture archive its paths name, then any map archive, then the equipment binders). Only o36_9350 (Brume
 Tower Possessed Armor corpse) is missing textures: its three armour textures (am_hd_6560 / bd_6560_1 / bd_6560_2) were not
 found, so those parts render grey. Nothing else names these objects: SmithBox's object aliases are blank.

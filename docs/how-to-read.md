@@ -26,13 +26,13 @@
 
 ## The modding pages
 
-The three sections called *Modding* (and two pages in *Tools and patches*, the [memory map](tools/memory-map-pc.md)
+The four sections called *Modding* (and two pages in *Tools and patches*, the [memory map](tools/memory-map-pc.md)
 and the [teleport recipe](tools/teleport-and-facing.md)) are
 written for people making their own mods of the **PC** game, *Scholar of the First Sin* 1.0.3.0. They come from
-building one mod, the Boss Arena, so each result says which test showed it. Unless a page says otherwise, everything on
+building one mod, the Boss Arena, and from testing borrowed boss animations inside it, so each result says which test showed it. Unless a page says otherwise, everything on
 them is for that PC build.
 
-- **Test ids.** Ids such as A7, B36c or B57 point to the author's own test log, which is not published. They are there
+- **Test ids.** Ids such as A7, B36c, B57 or L94 point to the author's own test log, which is not published. They are there
   so you can tell a result that was seen in the game from one that was only read from files.
 - **Evidence tags**, in square brackets: `[live B36c]` seen working in the game; `[code]` read in the game's code (an
   exe address is given); `[data]` read in the game's files; `[inference]` reasoned but not proven; `[untested]` an idea

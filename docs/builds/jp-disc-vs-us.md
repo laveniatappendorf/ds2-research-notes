@@ -56,8 +56,9 @@ And the other way: **80 files 1.01 changed are still the US v1.00 copy here** (s
   - Ladder Miniature use id; the four gesture Carvings can no longer be sold (200 -> 0 souls).
 - **Chloranthy Ring and Green Blossom stamina buffs** (both effect scripts = 1.01's).
 - **Bell Keepers' new model** c7530 and all their armour (both sexes, both detail levels).
-- AI "evasion cancel" state in **4 of 1.01's 16 AI scripts**: two-sided warrior (snake head), warrior in the mirror,
-  spider queen, heavy cavalry (soldier only).
+- **4 of 1.01's 16 changed AI scripts**: two-sided warrior (snake head), warrior in the mirror, spider queen, heavy
+  cavalry (soldier only). (These were listed here by an "evasion cancel" state. That name is a command in the
+  scripts' command list, which none of the 16 calls: [v1.00 vs 1.01](v1.00-vs-1.01.md#3-npcs-and-enemies-ai-scripts-map-params-models), corrected 27 Nov 2026.)
 - NPCs: Gilligan's new death event in Majula, Rosabeth's muted line, McDuff's generator field (and the Bastille
   event fix that goes with it), Tark's line swap.
 - Player animation network (c0001.nmb); the Memories of the giants objects and filter; No-man's Wharf and Shaded
@@ -78,7 +79,7 @@ And the other way: **80 files 1.01 changed are still the US v1.00 copy here** (s
   two online timings, EnemyParam Unk02 for 9 enemies, one enemy weapon.
 - **Bell Keeper belfry logic**: the Lost Bastille / Iron Keep event scripts and EventLocation rows (so the Japanese disc
   has the new Bell Keeper model but the old belfry behaviour).
-- 12 of the 16 "evasion cancel" AI updates: dullahan, Vagrant (Pursuer), man-scorpion (Tark), grave warden,
+- 12 of 1.01's 16 AI script updates: dullahan, Vagrant (Pursuer), man-scorpion (Tark), grave warden,
   kingdom captain (+ its white phantom), moonlight old man, Patches, female knight, **Navlaan (and his ladder
   climbing)**, the generic white-phantom AI (with its "white door failure").
 - Animation networks c1020 (hollow soldier) and c1250 (undead citizen); collision in Forest of Fallen Giants

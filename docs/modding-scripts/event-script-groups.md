@@ -22,8 +22,8 @@
   the player runs its event scripts too, and its load groups will fire. The wait is `1:140402(0, 1, 0)` then
   `f140001(0)`. [live B39]
 - **Between loads, keep state in flags.** Flags in the global blocks cross maps (the boss rush's arrival tokens do).
-  A death count stored in a script variable did not compare equal to a later read of the same count, so we dropped
-  variables. [live B38, B50c]
+  We dropped script variables after a stored death count seemed not to compare equal to a later read; on 3 Dec 2026
+  that turned out to be our writer compiling `>` as the game's `>=`, not the variable. [live B38, B50c] [code]
 - **The main trap when patching a FromSoftware group: races.** Two groups of one map start together at load. Our group set
   a flag that a FromSoftware group reads once; the FromSoftware group looked first. The fix was to patch *its* first move,
   not to set the flag from our own group. [live B39]
@@ -164,7 +164,7 @@ all 22 arena maps). The groups the shipped mod adds:
 | 990006 | every arena map (22) | restore / repair / hard mode at arrival | B57 |
 | 990012 | Majula | the shop NPCs' flags, set again at every load | B42 |
 | 990013 | Majula | the boss rush's state check | B38, B39 |
-| 990200-990204, 990300-990341, 990500-990508 | Majula | one **list-pick** group per row of the N-choice lists | B36c, B50, B57 |
+| 990200-990204, 990300-990341, 990500-990507 | Majula | one **list-pick** group per row of the N-choice lists (990508 kept for the parked "Stay" row) | B36c, B50, B57, B59 |
 | 990210, 990510 | Majula | load groups that clear the list flags / derive the option flags | B36c, B57 |
 
 Retired and not shipped: 990007 (death markers, B50c), 990010 (the setup, moved into the Herald's Talk, B20d), 990011 and
@@ -204,8 +204,10 @@ own load groups use, copied byte for byte from one of them (Majula's group 11141
   compared it with the live count `f130308(0)`. The comparison fired with no death, in Majula (B50) and again when moved
   inside the same map load (B50b). At B50c the fault was found to lie in the stored-count comparison itself ("does not
   compare equal to a later read, even in the same load"), so the first guess, that variables do not survive a map load,
-  was **withdrawn**. [live B50, B50b, B50c] Whether variables survive a map load was never tested on its own. We use
-  flags. See [Detecting a player death in a script](detecting-death-in-scripts.md).
+  was **withdrawn**. [live B50, B50b, B50c] **3 Dec 2026:** the comparison was meant as `>`, but `tools/esdwrite.py`
+  wrote opcode 0x94, which the game runs as `>=`; with the stored copy equal to the count it was true at once. So the
+  variable was never shown to misbehave. [code] [inference: not re-run] Whether variables survive a map load was never
+  tested on its own. We use flags. See [Detecting a player death in a script](detecting-death-in-scripts.md).
 
 ### A. Add a new group
 
@@ -326,7 +328,7 @@ See [Script command reference](script-command-reference.md).
 | **B9, first build** (4 Nov) | A new group with its own row ran (win flow, warp), but the removals in the first state did nothing: both enemies were there | Nothing in `s0`. Rebuilt with the removals in `s1`: both gone |
 | **B39, Wharf ship** (7 Nov) | A rush arrival at Flexile Sentry landed in the sea, ship not docked | Our flag set and a FromSoftware group that reads the flag once started together, and its look came first. Patch that group's first move (section C) |
 | **B39, streamed-in map** (7 Nov) | The run ended right after Najka's kill: the neighbouring map, streaming in, ran its guard and found "run on, no token" | Per-map logic waits for the player in the map (section 7) |
-| **B50, B50b** (8 Nov) | A retry that compared a stored variable with the live death count looped, in Majula and then inside the arena | The fault was the comparison itself, not the Feather or the map load (B50c's correction). Use flags, and `f130312() < 1` for a death. See [Detecting a player death in a script](detecting-death-in-scripts.md) |
+| **B50, B50b** (8 Nov) | A retry that compared a stored variable with the live death count looped, in Majula and then inside the arena | The fault was the comparison itself, not the Feather or the map load (B50c's correction); on 3 Dec 2026, our writer's `>` ran as `>=` (code). Use flags, and `f130312() < 1` for a death. See [Detecting a player death in a script](detecting-death-in-scripts.md) |
 | **B25** (6 Nov) | Preludes added to FromSoftware's own load groups: object-state requests (the Fume Knight's idols, Mytha's poison pools) did not take; a *flag* prelude worked (the drain) | A patch can set flags and start the game's own presets. An object-state request from a prelude did not take effect. Both choices were dropped. See [Map object states](map-object-states.md) |
 | **Editing a shared condition** (writer notes) | A condition can be shared between states of one group, so a change in place can reach another state | Build a new condition for a changed target |
 | **Cutting a group that others start** (B53 notes) | 2012 and 2013 are started by 2000 and carry a different kind byte (3, not 2) | The notes deleted all three to be safe. Whether deleting 2000 alone would have stopped them was not tested [untested] |
@@ -347,7 +349,8 @@ See [Script command reference](script-command-reference.md).
 | A streamed-in neighbour map runs its event scripts | live | B39 (m10_33 after Najka) |
 | The player-in-map wait fixed the early end | live | B39 runs 3-5 |
 | Global flags cross maps (arrival tokens) | live | B38 |
-| A death count stored in variable 236 did not compare equal to a later read of the count, even in one load | live | B50c (correction) |
+| A death count stored in variable 236 tested "greater" against itself within a second, in one load | live | B50c (correction) |
+| Why: the writer compiled `>` as 0x94, which the game runs as `>=` | code | 3 Dec 2026 |
 | Patching g42000's first move drains Mytha at every load | live | B26 |
 | Patching g1000's first move gave a docked ship at the arrivals of runs 2-5 | live | B39 |
 | Why the Wharf arrival failed first (a start-order race) | inference | B39 |

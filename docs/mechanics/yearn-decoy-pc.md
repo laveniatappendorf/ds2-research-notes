@@ -6,7 +6,7 @@
 PC Scholar of the First Sin 1.0.3.0 (`DarkSoulsII.exe`, Ghidra project DS2SPC, image base 0x140000000). Worked out on 14 Nov 2026 from a live test
 (offline, vanilla Scholar copy, a disposable level-838 character), live memory recordings, the params and AI scripts, and Ghidra.
 Written up after the work stopped because it grew more complex than planned: **what is solid, what is only predicted, and what is open** are
-kept apart below. The open tests are in the beads tracker `<local path> Yearn Decoy` (prefix `decoy`).
+kept apart below. The open tests are in the beads tracker `<local path>` (prefix `decoy`).
 
 ## 1. Summary
 
@@ -129,7 +129,8 @@ Read from the AI scripts' call graphs (sub-machine calls = command `6:<group>`) 
 **[Corrected by live run 2, section 4a: the observed gap was about 1 s, the time to re-acquire the player via mode 12, and a new skull was taken at once. The 4 s figure below was the A9 path and did not happen.]** So there is always a gap of about 4 s after each skull ends. In that gap the enemy has no target and does not search: it is passive, but it is also not looking for you. Then it takes whichever skull is alive at that moment, or reacquires you if it can perceive you.
 - **Practical timing:** the next skull must still be alive about 4 s after the previous one ends. A skull thrown while the previous one is still targeted is wasted unless it lands within about 1 s of that one ending. Best window: from about 1 s before the old skull ends to about 4 s after.
 - With that rhythm (about one skull every 6–9 s) the enemy alternates "on the skull" (5 s) and "lull" (about 4 s) and should not re-acquire you, unless it is hit or the timing slips.
-- Untested. The 1 s / 3 s waits are the framework's (`f3() >= 1` in A5, `f3() >= 3` in A9); idle behaviours from the default script are not involved once the enemy is in the framework's battle state.
+- Untested. The 1 s / 3 s waits are the framework's (`f3() > 1` in A5, `f3() > 3` in A9; printed as `>=` before the 3 Dec decoder fix, errata E-104, which moves them by
+at most a frame); idle behaviours from the default script are not involved once the enemy is in the framework's battle state.
 
 ## 3a. The lists (14 Nov, late; after the live runs)
 
@@ -159,7 +160,8 @@ The data table is `yearn_decoy_pc.tsv` (818 spawn kinds = EnemyParam id x LogicP
 Columns: the two flags, whether the logic / default AI script contains the condition `f7304`, the predictions, and the live notes.
 
 **Review, 14 Nov (late): `f7304` is a red herring.** In the scripts that have it, it sits only in a small shared sub-machine the compiler copies in (group 2147483630 in `ai102000`, `ai103000` and `ai121000`,
-identical in all three: it picks one of three argument sets when `f7304(2)` holds and `2 < f5703() < 99`). It is not a decoy handler. The soldier's and the Ogre's logic scripts (`ai102010`, `ai300010`) are built on the same framework,
+identical in all three: it picks one of three argument sets when `f7304(2)` holds and `2 <= f5703() <= 99`, `f5703` being グループ人数 "group size"; read as `2 < f5703() < 99`
+before the 3 Dec decoder fix, errata E-104). It is not a decoy handler. The soldier's and the Ogre's logic scripts (`ai102010`, `ai300010`) are built on the same framework,
 and both call 1:7301 (sets `+0x3A9`) on entering their battle states. The second gate is the search command (section 2a). **New table: `yearn_decoy_pc_v2.tsv`**
 (`tools\yearn_decoy_table_pc.py`): flags plus the decoy search ranges in each enemy's logic and default script; 244 spawn kinds can react to Yearn, 197 to the skull, "when that
 search runs" (which state searches is not modelled). The old TSV and the spreadsheet below are kept unchanged. Hunting Dogs (flags 1 / 1): can react through the 50 m framework search;
@@ -264,11 +266,11 @@ Setup: Cardinal Tower, 12 Hollow Soldiers tracked, the orb landing 14 to 16 m in
 
 ## 7. Method and tools (to repeat any of it)
 
-- **Game:** vanilla Scholar copy `<local path> Boss Arena ModEngine Test\Game` with `useModOverrideDirectory=0` in `modengine.ini` (see [the legacy DS2 Mod Engine](../modding-scripts/mod-engine-ds2.md#the-ini)) (original saved as `.bak-bossarena`); Steam in offline mode. The `DS2 Scholar PC Debug` copy has the Boss Arena data mod loose (it moves bonfires), so do not use it for this.
-- **Character / items (no Cheat Engine):** `<local path> Boss Arena\tools\arenactl.py` run **without** `-I` (`give 31220000`, `give 60530000:20`, `give 50910000`, `stats 99`, `warp <bonfire id>`); `<local path> Scholar PC\tools\pcmem.py` (`bonfires light <ids>`, `near`, `player`).
+- **Game:** vanilla Scholar copy `<local path>` with `useModOverrideDirectory=0` in `modengine.ini` (see [the legacy DS2 Mod Engine](../modding-scripts/mod-engine-ds2.md#the-ini)) (original saved as `.bak-bossarena`); Steam in offline mode. The `DS2 Scholar PC Debug` copy has the Boss Arena data mod loose (it moves bonfires), so do not use it for this.
+- **Character / items (no Cheat Engine):** `arenactl.py` run **without** `-I` (`give 31220000`, `give 60530000:20`, `give 50910000`, `stats 99`, `warp <bonfire id>`); `pcmem.py` (`bonfires light <ids>`, `near`, `player`).
 - **Memory routes:** ChrAi from a character: `[[[chr + 0xE8] + 0x18] + 0x20]`; lock-on target: `[GMI + 0x20] -> +0x28 -> +0xB0 -> +0x18 -> +0xC0`; enemy position: `hm = [[chr + 0xE0] + 0x1B8]`, body = `[hm + 0x80 + 6 * 0x80]`, position at body + 0x1A0 (the player-style chain is wrong for enemies); orb position: DamageManager `[[BaseA] + 0x10]` records (0x128 bytes, id at +0x1C, PXBullet at +0x08, position at PXBullet + 0x20).
 - **Finding live enemies** by EnemyParam id (`pcmem.live_chrs`) takes 60 to 90 s per scan and goes stale after every rest or reload: launch the tool, wait for "RECORDING", cast, do not rest in between. When launching with PowerShell `Start-Process`, **quote paths that contain spaces**.
-- **Ghidra:** the MCP entry in `<local path> Network Test\.mcp.json` now points at `DS2SPC.gpr` and `C:\ghidra_12.0.4_PUBLIC` (the old Mac entry is kept as `ghidra-mac`).
+- **Ghidra:** the MCP entry in `.mcp.json` now points at `DS2SPC.gpr` and `C:\ghidra_12.0.4_PUBLIC` (the old Mac entry is kept as `ghidra-mac`).
   Only one process can open the project: if another session's `pyghidra-mcp` is still running it holds `DS2SPC.lock` and the MCP fails with "Connection closed".
   Fallback used on 14 Nov: copy `DS2SPC.gpr` + `DS2SPC.rep` elsewhere and run headless `AnalyzeHeadless ... -readOnly -postScript` on the copy (about 30 s a run; `script.cmd` in the
   Ghidra Project folder shows the command line).
@@ -280,4 +282,4 @@ Setup: Cardinal Tower, 12 Hollow Soldiers tracked, the orb landing 14 to 16 m in
 
 ## 8. Files
 
-`yearn_decoy_pc.tsv`, `yearn_decoy_enemies.xlsx`, `decoy_range_log.tsv`, `yearn_decoy_pc_v2.tsv` (this folder); `..\tools\decoy_range_pc.py`, `..\tools\decoy_watch_pc.py`, `..\tools\yearn_decoy_table_pc.py`; memory notes `ds2-yearn-decoy`; tracker `<local path> Yearn Decoy\.beads`.
+`yearn_decoy_pc.tsv`, `yearn_decoy_enemies.xlsx`, `decoy_range_log.tsv`, `yearn_decoy_pc_v2.tsv` (this folder); `..\tools\decoy_range_pc.py`, `..\tools\decoy_watch_pc.py`, `..\tools\yearn_decoy_table_pc.py`; memory notes `ds2-yearn-decoy`; tracker `<local path>`.

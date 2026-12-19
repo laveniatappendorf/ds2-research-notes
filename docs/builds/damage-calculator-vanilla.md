@@ -5,7 +5,7 @@
 
 2026-10-28. The author asked whether the community "Damage Calculator v2.44 - Dark Souls II" (Google Sheets, written for
 Scholar) would differ on vanilla PC's current patch, and for a vanilla copy if so.
-Copy: `<local path> Calculator v2.44 - Dark Souls II - Vanilla PC 1.12.xlsx` (new "Vanilla Notes"
+Copy: `Damage Calculator v2.44 - Dark Souls II - Vanilla PC 1.12.xlsx` (new "Vanilla Notes"
 tab inside). Scripts: `..\tools\damage_calc\`.
 
 ## Vanilla 1.12 regulation
@@ -39,7 +39,7 @@ EMEVD, Scholar 64-bit, so the bytes always differ).
 ## Enemies sheet
 
 The calculator's hidden Enemies sheet is Evan's comprehensive PC Scholar export (the same data as
-`<local path> of Dark Souls 2 SOTFS - Comprehensive Enemy Defenses V2.xlsx`). Every stat column of all 644 rows reproduces exactly from PC Scholar EnemyParam /
+`Copy of Dark Souls 2 SOTFS - Comprehensive Enemy Defenses V2.xlsx`). Every stat column of all 644 rows reproduces exactly from PC Scholar EnemyParam /
 EnemyCommonParam (`enemycheck.py sotfs`). Spawn Count = generators per EnemyParam id for 584 rows; 60 rows are hand
 counts ("All Variants" family sums, NPCs with several generators counted once, the Belfry Gargoyles as 5, etc.).
 Spawn Count feeds no formula; it is only an anchor for an OFFSET into the HP columns.

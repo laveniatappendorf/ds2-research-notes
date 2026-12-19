@@ -43,7 +43,7 @@ Mirror Knight can break" (`MapObjectParam` 212000) and 【岩峰城】鏡 "mirro
 developers' working name for Drangleic Castle (m20_21); the E3 2013 demo's castle map m20_63 was "E3 Rock-peak Castle
 (past)" ([E3 2013 demo leftovers](e3-demo-leftovers.md), which also compares the NT's Mirror Knight with retail's).
 
-The old text dump `..\DS2NT\Unpacking stuff\English_Text\English\talk\charaname.txt` lists "Mirror Knight" under 7026,
+The old text dump `charaname.txt` lists "Mirror Knight" under 7026,
 7404 and 9150. `fmg.py` reads the file with "Mirror Knight" at 504000 only, so that dump's ids look misaligned.
 
 ## 2. The Ruin Sentinels (c3250): 鏡の中の戦士
