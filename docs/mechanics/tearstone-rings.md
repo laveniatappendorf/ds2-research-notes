@@ -122,7 +122,8 @@ less". On a 0.0-1.0 fraction that test would pass always and the ring would be u
 
 Slot 28's multiply is one factor of `xmm6`, the product that `FUN_1401373b0` stores at `[rdi + 0x78]` on the hit
 record. Per [the Brightbug](brightbug.md), slot 32 (`FUN_140138d50`) then builds the damage: for each of the five
-damage types it subtracts the target's defence, floors, divides by the cut and applies absorption into a running sum,
+damage types it subtracts the target's defence (in practice only physical: the elemental slots of the defence array
+are always 0, and elemental defence comes in as absorption), floors, divides by the cut and applies absorption into a running sum,
 and only then, at 0x1401390b1, multiplies that sum by the slot 13 product.
 
 Two consequences:

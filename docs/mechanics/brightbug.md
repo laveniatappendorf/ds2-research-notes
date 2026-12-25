@@ -68,7 +68,11 @@ at those displacements belong to unrelated structures). Both are in **damage-ctr
 
 **Slot 32, `FUN_140138d50`** then turns that into HP damage. Per damage type 0-4 (physical, magic, lightning, fire,
 dark) it takes the attack value, subtracts the target's defence for that type (0x140138e71), floors the result,
-divides by the cut, applies the per-type absorption, and adds it to a running sum. Only then:
+divides by the cut, applies the per-type absorption, and adds it to a running sum. (The subtraction runs for every
+type, but only the physical slot of the defence array is ever filled: the enemy and player defence blocks,
+`FUN_14031e6b0` and `FUN_140380070`, zero all 13 slots and set slot 0 alone. Elemental defence reaches the hit only
+as a percentage, through the absorption block (`FUN_14031f570` / `FUN_140381350`). Checked 20 Dec 2026; see the
+[damage formula](damage-formula-radai.md).) Only then:
 
     0x1401390b1   mulss xmm11, [rsi+0x78]      <- the slot 13 product, Brightbug included
 

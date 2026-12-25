@@ -117,7 +117,7 @@ The 4 Aldia's Keep Forlorn don't count (no kill check). Those flags are listed i
 
 ## 6. Open
 
-- Whether resting at a bonfire (no loading screen) counts as a load for the re-roll (a live test of what counts as a load is on [Warping by script](../modding-world/warping-by-script.md#b38-what-counts-as-a-load)). Deaths, warps, map crossings
+- Resting at a bonfire should count as a load for the re-roll: a rest reloads the map ([live](../modding-world/warping-by-script.md#b38-what-counts-as-a-load), with the Boss Arena mod installed), and the draw runs once per load (data). An inference: nobody has watched a Forlorn's own draw after a rest. Deaths, warps, map crossings
   and quit-outs reload the map.
 - Engine-side gates on 1:131741 (hollow form, other phantoms present).
 - Whether the Ascetic also resets the Copse generator's [kill count](../modding-world/respawning-bosses.md#the-kill-counter) (needed for the fixed one to come back).

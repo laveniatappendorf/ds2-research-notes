@@ -47,11 +47,11 @@ flagged enemies' own lots (`death_itemlot_id`) are mode 0. So a kill gets its 12
 drop hits. A generator's `ItemLotID1`, which can replace the enemy's own lot, wasn't checked for mode. [code + data]
 
 **The exact odds and repeats.** Lot 6000000 is mode 0 with one roll. Its only live slot is the Awestone at 12.5 %; the
-other nine slots are "Rubbish" (60510000) at chance 0, which is padding. In mode 0 (`@In\enemy-loot-wiki--item-lot-roll-modes.md`),
+other nine slots are "Rubbish" (60510000) at chance 0, which is padding. In mode 0,
 a slot's weight is its chance × 100 (here 1250), the roll is `r = rand % (max(10000, S) + 1)` and it drops if
 `r <= S`. That is 1251 in 10001, so about 12.5 % (3 % in v1.00: 301 in 10001). The Awestone slot's
 `infinite_lot_0` is 1, so the once-only mask never blocks it: the same enemy can drop one again after it respawns.
-[code: the earlier sheet check; data]
+[code; data]
 
 **Neither New Game+ nor the Bonfire Ascetic changes it.** The bonfire-intensity ladder ([drop table selection](drop-table-selection.md))
 only shifts the enemy's own lot. `1401e3880` and `1401e17b0` use 6000000 as a fixed number. [code]

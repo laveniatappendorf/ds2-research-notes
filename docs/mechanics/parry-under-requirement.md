@@ -33,8 +33,8 @@ you parry with? Code: PC Scholar 1.0.3.0 `DarkSoulsII.exe` in Ghidra. Params: th
   **inference** from the matching id-at-+0 / empty-is--1 pattern. That a left-hand parry names the left hand wasn't
   traced: **inference**.
 - **That parries take this path** rests on data: every parry is a WeaponAttackMotionParam row, and all six parry
-  animations sit under `Attack_SwingSpeed` with 150 / 151 events in `c0001.nmb`
-  (`Graphs\Sheet checks\parry-framedata\REPORT.md` 5.1). How a parry's attack record is built wasn't traced, and the
+  animations sit under `Attack_SwingSpeed` with 150 / 151 events in `c0001.nmb`.
+  How a parry's attack record is built wasn't traced, and the
   speeds were live-checked for swings only.
 
 ### What it does to each parry animation
@@ -52,7 +52,7 @@ Where event 1220 sits against the speed stretches (30 fps frame units, `nmb_trac
 | 45030290 | every shield 2h | 0-10 | 13-18 | 20-30 | **unchanged**: the window sits between the stretches |
 | 29020290 | (no clip in the network) | | 5-10 | | not modelled |
 
-Model: `parry-framedata\game_model.py`'s timeline with the motion row's speeds x (1 - row 7) and x (1 - row 8), full
+Model: a timeline of each parry animation, with the motion row's speeds x (1 - row 7) and x (1 - row 8), full
 stamina. Script: `tools\parry_lack.py <WeaponParam id> ...` (the change is two multiplications in `timeline`).
 **From the data and code; not live-tested.**
 
@@ -75,8 +75,9 @@ stamina. Script: `tools\parry_lack.py <WeaponParam id> ...` (the change is two m
 | | all short | 63.7 | 14.4 | 144.8 |
 
 "All short" means a shortfall fraction of 1.0, which needs the stat at or near 0 against the requirement; it bounds
-the effect. The live-checked window shows one more flag frame than its length (Buckler 14.0 -> 15 frames,
-parry-framedata REPORT 4.5).
+the effect. These are unrounded lengths. The game counts whole frames: 15 for the Buckler (live), and by the step
+rule 9 for the Large Leather one-handed and 5 two-handed (code; corrected 23 Dec 2026, E-125).
+By the same rule none of the shortfall cases in the table comes out shorter than its "met" row.
 
 So: **no parry frames are lost.** One-handed, the window gets longer in real time (it opens later and the parry ends
 later). Two-handed shield parries keep the same window and only get later and slower. Weapons and shields work the same
@@ -101,11 +102,9 @@ way; the differences come from where each parry animation's window sits.
 
 A live run of `Testing\L69 Parry timing 60 fps` (Buckler 1h, `hitlog_pc.py` column `pw`) once with every requirement
 met and once with STR below the Buckler's requirement, after a reload so the cache refreshes. The model says the flag
-should go from 15 frames to about 16-17 at 1 point short, opening about 1.5 frames later.
+should go from 15 frames to 16-17 at 1 point short, opening about one frame later.
 
 ## Related
 
-- `Graphs\Sheet checks\parry-framedata\REPORT.md` (the window rule, the speeds, the timeline model)
-- `@In\cast-speed--spell-swing-speed-windows.md` (rows 7 / 8 on the spell branch)
 - [Armour requirement penalties](armour-requirement-penalties.md) (PlayerLackOfStatsParam rows and dev names)
 - `Testing\L02 Unmet stat requirement penalty` (the attack-power and stamina side, live)

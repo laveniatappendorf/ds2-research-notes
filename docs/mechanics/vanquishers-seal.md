@@ -84,8 +84,8 @@ instruction, `1000:5` (printed `10:0[k=5]` by `tools\speffect_pc.py`), with the 
 
 The PC exe's label for that instruction is 強い素手装備, "strong bare-hand equipment" (RTTI class
 ChrStatus_StrongFist; `SpEffect dev names.md`). That file matched labels to instructions by meaning, not by
-tracing the handler. Still, this gives a dev name to what `@In\parry-framedata--parry-animation-timing.md` marked as
-a guess.
+tracing the handler. Still, this gives a dev name to what had
+been a guess.
 
 WeaponParam 3406000 (the bare-hand row the Seal brings in) against plain fists 3400000, PC Scholar:
 
@@ -94,7 +94,7 @@ WeaponParam 3406000 (the bare-hand row the Seal brings in) against plain fists 3
 | weapon type | 10 | 30 |
 | model | 3400 | 3400 (same hands) |
 | base physical (WeaponReinforceParam 3400 / 3406) | 10 | 200 |
-| scaling row | 1003090 | 1002020 (STR 75 % B, DEX 25 % C: `Graphs\Sheet checks\weapon-sheet\REPORT.md` 4.2) |
+| scaling row | 1003090 | 1002020 (STR 75 % B, DEX 25 % C) |
 | guard: physical / magic / fire / lightning / dark | 20 / 5 / 15 / 15 / 10 | 45 / 10 / 30 / 30 / 40 |
 | guard: poison / bleed / petrify / curse | 10 / 10 / 0 / 0 | 15 / 15 / 15 / 15 |
 | `stamina_consumption` | 151 | 173 |
@@ -102,8 +102,8 @@ WeaponParam 3406000 (the bare-hand row the Seal brings in) against plain fists 3
 | counter, poise, backstab / riposte rows | same | same |
 
 The column names come from the SmithBox param definitions. 3407000 and 3408000 are identical to 3406000, as are
-their reinforce rows; the motion-values sheet check reads them as the ladder left / right rows. The Seal can't be
-upgraded (`weapon-scaling-data\REPORT.md`: reinforce rows allow 10 levels but use cost row 0). [data]
+their reinforce rows; they look like the ladder left / right rows. The Seal can't be
+upgraded (reinforce rows allow 10 levels but use cost row 0). [data]
 
 **The ring itself doesn't strengthen enemies.** Its description ends by saying the covenant does. The ring's effect
 script holds only the fist swap. The enemy buff belongs to covenant 8: `DamageAdjustParam` `enemy_damage_mult_coc`

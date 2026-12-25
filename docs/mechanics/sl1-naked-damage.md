@@ -71,7 +71,7 @@ Resume:
 ## Off-hand stat item (not a ring or armour)
 
 Vessel Shield in the left hand: STR / DEX 10, other stats 7. Best: Fire / Dark Craftsman's Hammer 2h 265 AR, plain
-Craftsman's Hammer 209. Assumes the shield's bonus still counts while two-handing (not checked).
+Craftsman's Hammer 209. The shield's bonus still counts while two-handing: live, the author, 20 Dec 2026.
 
 ## Throwables (calculator ConsumablesDamage sheet at stat 6)
 

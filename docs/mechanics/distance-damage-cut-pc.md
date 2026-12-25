@@ -52,7 +52,8 @@ So a straight sword (1.4-2.0 m, -30 %) does full damage up to 1.4 m between the 
 - No counter of targets already hit appears in slots 5 / 10 / 13 / 14 / 32. Several multipliers in slot 13 (see [Najka's damage cuts](najka-damage-cuts.md)) come from
   vfuncs (attacker / target pairs) that were not traced, and the protected getters were not read. So this is "not
   found", not "proven absent".
-- Not seen live. A test: two enemies at the same distance should take the same damage. Moving one enemy past the
+- Seen live once (19 Nov log, read 24 Dec; Mirrah Greatsword two-handed): one swing did 139 to one enemy and 139 to a second two frames later, both
+  full damage. Another did 150 at 1.22 m and 105 (-30 %) at 2.99 m on the same frame. One pair in order, one weapon. A cleaner test: two enemies at the same distance should take the same damage. Moving one enemy past the
   band should cost 30 %.
 - The hitbox-section multipliers (PlayerDamageParam damage_id_followup chains: polearm shaft x0.4625, UGS root,
   whip sections) are a separate, per-hitbox mechanism and were not traced in code.

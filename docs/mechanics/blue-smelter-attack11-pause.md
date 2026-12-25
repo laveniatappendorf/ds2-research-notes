@@ -3,7 +3,7 @@
 !!! success "Status: Confirmed in code"
     Read from the game's code or logic (disassembly or data), but not run live. See [status labels](../status-labels.md).
 
-**21 Nov 2026, desk check** (PC Scholar 1.0.3.0 regulation, `c3050.nmb`, `c305000_pl.tae` / `c305020_pl.tae`,
+**21 Nov 2026, desk check; live-checked 19 Dec 2026 (below)** (PC Scholar 1.0.3.0 regulation, `c3050.nmb`, `c305000_pl.tae` / `c305020_pl.tae`,
 `ai305001.esd` / `ai305011.esd`). Asked: the blue Smelter's sword-overhead, pause, slam (attack 11, clip
 `DS2 Boss Move Renders\out\c3050\c3050_a65_11_1010_Attack_11_1_1.webm`) has a pause that varies; the red one's does
 not seem to. RNG, decided in advance, or a reaction to something?
@@ -76,12 +76,29 @@ over depends on your damage and a timer, with a little chance in it, but within 
 Reading the non-zero one as the alight list is an inference: it is the one that uses attack 11 from up to 13 m,
 which fits the fire wave attack 11 only fires when alight (bullet 130511111).
 
+## Live check (19 Dec 2026, test L11)
+
+PC Scholar 1.0.3.0 (Boss Arena copy, blue Smelter row 305200), Steam offline. The Practice Tool's move picker forced
+attack 11 ("Always use this one"); `pcmem.py nodeath topup` kept the player alive. Timed with `movelog_pc.py` from the
+attack request to the first live hitbox, wall clock (frame rate not checked; at 60 fps wall clock = game time). Logs:
+`Testing\Completed\L11 Blue Smelter attack 11 pause\logs\RUN-SHEET.md`.
+
+| Phase | Takes | Request to first hitbox |
+|---|---|---|
+| unlit | 6 | 1.693-1.725 s |
+| alight (after his attack 2 at 86.7 % HP) | 4 | 1.213-1.237 s |
+
+- The difference, **0.47-0.49 s**, matches the 0.474 s the speeds above predict (50 frames at 30 fps, x1.1 against
+  x1.6). Within each phase the takes spread by only 0.03 s, so **the pause is set by the phase, not by chance**:
+  confirmed.
+- The hitboxes change with the phase too: unlit attack 11 uses EnemyDamageParam 130510110 / 130510111, alight
+  130511110-130511115. So the alight weapon slot (305011) carries its own damage rows.
+
 ## Open
 
-- **Not live-measured.** That the start-up speed scales the event-150 window comes from the animation toolset's
-  event definitions (and SmithBox's note on the field), not a timing taken in game for an enemy. Test: force attack
-  11 on the blue Smelter with the practice tool's move picker before and after ignition and time sword-up to impact;
-  expect about 1.5 s against 1.0 s. If both lengths turn up within one phase, something else is involved.
+- The red Smelter control (x1.1 to x1.2) was not run live.
+- What makes the alight rows 130511113 / 130511114 fire every 2-5 frames for about a second after the swing (a fire
+  trail is a guess), and whether the "two levels of fire" the author saw are more than the one ignition (attack 2).
 - `group_N_unk09` (0.1 unlit, 0.2 alight on both Smelters; game-wide 0 / 0.1 / 0.2 / 0.3 / 0.5 / 1.0) is not
   decoded. It reads more like a blend time than a random speed range, and it is the same on red and blue, so it
   cannot be the difference between them.

@@ -14,6 +14,7 @@ What the 2013 Network Test had that the shipped game dropped or changed.
 | [Bosses with two souls, and the past / present plan (2026-11-04)](two-soul-bosses.md) | From the data |
 | [Cut content in PS3 Scholar: what survives from the Network Test and vanilla (2026-10-23)](cut-content-scholar.md) | From the data |
 | [Cut content in the PC Scholar: what survives from PS3 Scholar (2026-10-24)](cut-content-pc.md) | From the data |
+| [Does the Network Test lose a frame at an exact frame edge too? (NPUB90979, 24 Dec 2026)](frame-edge-rounding-nt.md) | Confirmed in code |
 | [Japanese network test (NPJB90625) vs Western network test (NPUB90979), first pass (2026-10-16)](jp-network-test-vs-us.md) | From the data |
 | [Llewellyn (リンド) - every reference, cut and shipped (2026-11-10)](llewellyn-references.md) | From the data |
 | [Lore check: "Tark and Najka were duo bosses, code name Hell Scorpions" (2026-11-04)](tark-najka-duo-claim.md) | From the data |

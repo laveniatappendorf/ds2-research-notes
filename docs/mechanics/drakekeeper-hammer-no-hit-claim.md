@@ -183,8 +183,8 @@ params give this:
   makes ordinary hits give no reaction whatever his poise.
 - **His common row has `damage_action_state` 1.** EnemyCommonParam 331000 is shared by all four Drakekeepers. Its byte
   +0x70 is 1 (SmithBox DS2S name). When he spawns, `0x14030dce0` (ledger `ChrDownActionCtrl_Create`) adds 1 to status
-  counter +0x5E8 for state 1 (`@In\hyperarmor--damage-action-state-640.md`; code).
-- **The counter stays up.** I scanned the exe for the offset 0x5E8 (`poise-tiphit\scripts\scan_disp.py 5e8`). The
+  counter +0x5E8 for state 1 (code).
+- **The counter stays up.** I scanned the exe for the offset 0x5E8. The
   other writes it found are of two kinds:
   - TimeAct and damage-event windows that take back only what they added: each decrement is guarded by its own
     open flag or end marker;
@@ -194,8 +194,7 @@ params give this:
 - **What the counter does.** ApplyHitReaction (`0x140136570`) decides a plain hit's reaction (hit kind 1). It does
   this only while the victim is alive (character slot +0x1B0 = HP above 0, `0x140314440`). Counter +0x5E8 gives
   reaction 0, unless the attack's DamageCtrlParam `stagger_mode` (+0x02) is 2. Reaction 0 is also what a non-player
-  gets when its poise holds (`@In\poise-tiphit--stagger-mode-and-hyperarmor.md`; decompile in
-  `Graphs\Sheet checks\damage-calc-hit\ghidra\vt_damagectrl.txt`). So however much poise damage an ordinary hit
+  gets when its poise holds (code). So however much poise damage an ordinary hit
   does, it doesn't stagger him.
 - **The way through is posture.**
   - Hits still take posture off him under +0x5E8. Only +0x5EC (state 2) stops that (ApplyHitResult `0x140136220`).
@@ -248,7 +247,7 @@ the same offset the Practice Tool panel reads) and his reaction. He should take 
   (331000), `DamageCtrlParam.param`, `LogicComParam.param`.
 - Code (PC 1.0.3.0): the decompiles named in section 7, plus capstone reads of the exe for the posture ctrl
   (`0x140146820`-`0x140146ad0`) and the 0x5E8 scan. Functions are in the ledger (`pcsotfs`, 14 Dec).
-- Weapon posture values: `Graphs\Sheet checks\poise-tiphit\work2\recompute.json` cells, joined to PC
+- Weapon posture values: worked out per weapon, joined to PC
   `PlayerDamageParam` → `DamageCtrlParam`.
 - Placements: `enemy_placements_pc.tsv` and `unused_attacks_pc.tsv`.
 - Related: [the Pursuer's curse shots](pursuer-curse-shots-pc.md#9-why-the-guard-and-poke-sometimes-stops-early-combos-50-51) section 9 and `alonne-combo-length.md` (the same combo watcher).

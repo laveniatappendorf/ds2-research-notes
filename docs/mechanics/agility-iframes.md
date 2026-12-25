@@ -1,7 +1,11 @@
 # Retail roll i-frames: how derived Agility becomes invincibility (2026-10-16)
 
-!!! warning "Status: Not yet rated"
-    Not yet given a status. Treat as a research note and check anything you plan to rely on. See [status labels](../status-labels.md).
+!!! success "Status: Confirmed in code"
+    Read from the game's code or logic (disassembly or data), but not run live. See [status labels](../status-labels.md).
+
+**Updated 24 Dec 2026: at 120 AGL the game gives one i-frame fewer than the community table.** A roll gets 16 frames at 30 fps,
+not 17, and 31 game frames at 60 fps. Section 4b explains why, 4c lists the breakpoints, and 4d says what is proven, what
+isn't, and what could still change the picture. The numbers in sections 1-3 follow the community table's way of counting.
 
 Question (from the Network Test's i-frame work, `..\..\DS2 Network Test\Ghidra Project\export\win\s18\findings.md`
 sections 2-3b): the demo's roll i-frames are `3 + 14 x ratio` frames with the ratio taken from
@@ -10,7 +14,8 @@ same window with a ratio of 3/14 -> 1.0. Where does retail's ratio come from? St
 the shared `tools`, params); the live evidence is the community's measured table.
 
 **Answer.** Retail kept the demo's mechanism (same TAE windows, same 110300 handler, same "value x (1 - penalty)"
-builder) and changed three things:
+builder) and changed the three things below. It also steps through the window differently: the demo rounds time to 1/60 s, retail to
+whole 30 fps frames ([the Network Test and exact frame edges](../network-test/frame-edge-rounding-nt.md), 24 Dec 2026).
 
 1. **The row.** [Agility is no longer an attribute](agility-timeline.md). The derived-stat builder picks the PhysicalStats row
    `level = (3 x ADP + ATN) / 4` (integer, rounded down; any result outside 1-99 uses row 1) from the *effective*
@@ -77,7 +82,7 @@ Retail v1.00 (BLUS41045): level = floor((3 ADP + ATN) / 4) = the wiki's investme
 | 33 | 110 | 0.772 | 0.786 | 14 | 8 | 10 |
 | 53 | 113 | 0.852 | 0.861 | 15 | 9 | 11 |
 | 72 | 116 | 0.928 | 0.932 | 16 | 10 | 12 |
-| 99 | 120 | 1.000 | 1.000 | 17 (0.567 s) | 11 | 13 |
+| 99 | 120 | 1.000 | 1.000 | 17 (0.567 s); 16 in the game, see 4b | 11; 10 in the game | 13; 12 in the game |
 
 `tools\agility_iframes.py steps` prints every row where any count changes (`table` prints all 99). In short: rolls go
 from 5-8 frames (demo) to 6-17 (retail), backsteps from 1-4 to 2-11, landing rolls from 1-5 to 3-13. Retail's weakest
@@ -129,7 +134,7 @@ stamina cost into the builder.
 | Breakpoints 92 / 96 / 99 (and 88, 105) always match the menu | rows 8 / 12 / 16 / 19 / 25 have menu values 88 / 92 / 96 / 99 / 105 (menu = row + 80 for rows 6-29) | agree |
 | 96 AGL = 11 frames; 110 = 13 or 14; backstep at 112 = 8 or 9 | row 16 -> 11; rows 30-32 -> 13, 33-36 -> 14; rows 44 -> 8, 45-50 -> 9 | agree |
 | Hard cap 120 with ADP and ATN at 99 | row 99: menu 120, ratio 1.00 (the whole 110300 window) | agree |
-| Agility, not equip load, sets i-frames; equip load only changes distance | the ratio has no equip-load input; the heavy roll 120030 has the same windows as 120020 | agree (true in the demo too) |
+| Agility, not equip load, sets i-frames; equip load only changes distance | the ratio has no equip-load input, but load picks the animation: over 70 % the tired roll and tired backstep, over 120 % failed ones with no i-frame event (PC Scholar code and files). The tired roll 120030 has the normal roll's windows; its play speed falls with load (code). The tired backstep's window is later and shorter (last row) | partly: true of the ratio, not of the evasion |
 | Rolling with insufficient stamina reduces i-frames | new in retail: up to -50 % of the ratio, scaled by (cost - stamina) / cost | agree, and the code gives the size |
 | (not on the wiki) armour stat requirements | -30 to -50 % of the ratio when an armour piece's STR / DEX / INT / FTH requirement isn't met (demo -20 to -50 %) | game-only detail |
 | Item use multiplier changes only between 90 and 100 AGL | column +0x78: 0.975 / 0.97 up to row 10, rises from row 11 (AGL 91), 1.2 from row 20 (AGL 100) | agree (param only, use not traced) |
@@ -137,7 +142,7 @@ stamina cost into the builder.
 | Guard raise 100 % at 89 and under, 150 % at max | column +0x7c: 1.0 through row 9 (AGL 89), 1.5 at row 99 | agree (param only) |
 | Breakpoints described "at 60 frames per second" | the chart's counts are 30 fps game frames: 6 frames = 0.2 s at 85(a), 17 frames = the 0.567 s window | wording differs; the numbers are 30 fps frames |
 | Equipment that boosts Adaptability (Simpleton's Ring etc.) | the row is computed from effective attributes (base + an 11-value bonus array, clamped 1-99) | consistent; the bonus source wasn't traced to the ring (see [SL1: Large Club vs Old Knight Hammer](sl1-large-club-vs-old-knight-hammer.md#fourth-ring-simpletons-vs-royal-soldiers2-and-roll-i-frames-added-2026-11-01)) |
-| 70 % equip-load backsteps: same counts, starting at frame 10 instead of 5 | the count fits the same ratio; the 5-frame delay isn't in 110011 / 110031 (both 0.133-0.5 s). 110051 / 110071 (0.333-0.667 s) would give one frame fewer and start at frame 11 | open |
+| 70 % equip-load backsteps: same counts, starting at frame 10 instead of 5 | the count fits the same ratio; over 70 % the game plays 110051 / 110071 (0.333-0.667 s), not 110011 / 110031 (0.133-0.5 s). So the i-frames start at frame 11 and number `floor(10 x ratio)`, at most 10. Confirmed live on PC Scholar at 120 AGL and 75 % load, 23 Dec 2026: on all 10 backsteps they began on the same game frame as the 0.333 s event of that animation. The lower counts follow from the rule, not from a run. At exactly 120 AGL the game gives 9 (section 4b) | one frame later, and at most 10 |
 
 ## 4. Limits and open points
 
@@ -149,9 +154,153 @@ stamina cost into the builder.
 - Each state has two writers in retail (`FUN_00864d30` / `FUN_007b2864`, `FUN_00864fa0` / `FUN_007b2748`); their
   difference (lock-on, another controller, network copy?) wasn't looked at.
 - The frame rule `3 + floor(14 r)` is the observed count; it matches the handler if a frame's i-frame test uses the
-  frame's end time. At r = 1 the 17th frame lies exactly on the window end, so float timing decides it. The data agree.
-- The 70 % backstep delay (section 3, last row) is unexplained.
+  frame's end time, and it does (section 4b). At r = 1 the 17th frame ends exactly on the window's end, and the game counts
+  that as finished, so the frame is lost. An earlier version said float timing decides it; it doesn't (24 Dec 2026).
+- At exactly 120 AGL the game gives one i-frame fewer than the table (section 4b).
 - Scholar (BLUS31528) not checked (see [balance: vanilla vs PS3 Scholar](../builds/balance-vanilla-vs-scholar.md)).
+
+## 4b. How the game steps through the window (code read, 23 Dec 2026)
+
+The animation file stores times in seconds, but the game turns them back into 30 fps animation frames before it tests them.
+On each update it rounds the old and the new animation time to whole frames, and always covers at least one frame. The i-frame
+event switches off as soon as the *end* of that span reaches the ratio.
+
+### In plain English
+
+On every update the game asks where the *current* animation frame will end. If that end has reached your limit, the i-frames
+are already off for that frame. Reaching the limit exactly counts, because the test is "limit <= progress".
+
+| | Limit of 14.1 | Limit of 17 |
+|---|---|---|
+| Second-to-last check | frame 14 ends at 14: on | frame 16 ends at 16: on |
+| Last check | frame 15 ends at 15, past the limit: off | frame 17 ends at 17, exactly on the limit: off |
+| I-frames you get | 14 | 16 |
+| What is lost | the spare 0.1 | a whole frame |
+
+So the frame your limit falls in is always lost. With a fraction that looks like ordinary rounding down. With a whole number
+it looks as if a frame has gone missing.
+
+- **It isn't a countdown.** The i-frame handler (`140326240`) compares progress through the window with the ratio. No timer is
+  subtracted from.
+- **Changing `<=` to `<` wouldn't give the frame back.** A separate end signal (`140b3f2c0`) also fires when the step reaches
+  the window's end exactly, and it switches the i-frames off as well.
+- **It isn't a floating-point error.** The roll's end is stored as 16.9999999 frames, but the same rule run with exact
+  fractions gives the same counts: 16 / 12 / 10 / 9 at 30 fps and 31 / 23 / 20 / 18 at 60 (roll, landing roll, backstep,
+  backstep over 70 %).
+- **Intent isn't known.** The code shows how it happens, not whether anyone meant it. We call it a side effect.
+
+### Checks
+
+- **Same code** in PS3 v1.00, the first PC release (1.0.1.0) and PC Scholar 1.0.3.0. The step and the i-frame test were read in all three.
+- **Pre-release PC build too** (exe linked 31 Mar 2014; checked 25 Dec 2026, code and data, not run). The step (`0085dab0`), the track pass (`0085dec0`), the
+  overlap search (`00d4c3d0`) and the damage handler (`006ea060`) were compared with 1.01's instruction by instruction, ignoring only moved addresses: all the same.
+  The step's constants are 0.5 and 1.0 in both. The Agility columns and menu AGL are the same in all 99 rows as in 1.01, 1.02 and Scholar, and no player
+  animation file is in the list of GameData files that changed between 31 March and 1.01. Not checked: the frame timer of that build.
+- **Check against live runs (PC Scholar, 60 fps):** the rule, run in the game's own 32-bit numbers, gives all eight recorded
+  results exactly: the roll at five ratios (6 / 11 / 17 / 25 / 31 game frames at 0 / 0.25 / 0.5 / 0.75 / 1.0), the roll's
+  3 / 3 / 25 counter pattern, and the normal and over-70 % backsteps at 120 AGL (20 and 18 game frames).
+- **Against the community table:** at 30 fps the rule gives 98 of the 99 rows for the roll, the landing roll and the normal
+  backstep. The odd row each time is investment 99 (120 AGL), where the ratio is exactly 1 and the last frame is lost:
+
+  | 120 AGL | table | rule at 30 fps | PC at 60 fps, game frames |
+  |---|---|---|---|
+  | roll | 17 | 16 | 31 (live) |
+  | landing roll | 13 | 12 | 23 (rule only) |
+  | backstep | 11 | 10 | 20 (live) |
+  | backstep over 70 % | (window in the file: 10) | 9 | 18 (live) |
+
+- **30 against 60 fps:** backsteps last the same time. Rolls and landing rolls are one game frame (1/60 s) shorter at 60, at
+  every Agility level, because the first animation frame gets one game frame instead of two. 30 fps and the landing roll
+  weren't measured live. Other frame rates weren't worked out.
+- **Over 70 % load, other levels:** investments 1, 18, 25, 40 and 65 also land on a boundary, and the rule gives one frame
+  fewer than `floor(10 x ratio)` there. Not run live.
+- Tool: `Research\DS2 Scholar PC\tools\timeact_step_sim.py`.
+
+## 4c. Breakpoints: why several Agility levels give the same count (24 Dec 2026)
+
+The limit rises a little with every step of (3 x ADP + ATN) / 4, but only whole frames count. A breakpoint is where the limit
+passes the next whole number. At 111 AGL the roll's limit is 14.21 to 14.52 frames and at 112 it is 14.58 to 14.90, so both
+give 14.
+
+The Agility shown in the menu is rounded too. From 110 to 119 most values cover seven steps, so two characters who both show
+113 can get different rolls: 14 frames at step 52, 15 at step 53. "110 (4/7)" below means the fourth of the seven steps that show 110.
+
+Where each count starts, with armour requirements met and enough stamina. "30" is frames at 30 fps, "60" is game frames at 60 fps:
+
+| Evasion | Step | AGL shown | 30 | 60 |
+|---|---:|---|---:|---:|
+| Roll | 1 | 85 (1/5) | 6 | 11 |
+| Roll | 2 | 85 (2/5) | 7 | 13 |
+| Roll | 5 | 85 (5/5) | 8 | 15 |
+| Roll | 8 | 88 | 9 | 17 |
+| Roll | 12 | 92 | 10 | 19 |
+| Roll | 16 | 96 | 11 | 21 |
+| Roll | 19 | 99 | 12 | 23 |
+| Roll | 25 | 105 | 13 | 25 |
+| Roll | 33 | 110 (4/7) | 14 | 27 |
+| Roll | 53 | 113 (3/7) | 15 | 29 |
+| Roll | 72 | 116 (1/7) | 16 | 31 |
+| Landing roll | 1 | 85 (1/5) | 3 | 5 |
+| Landing roll | 3 | 85 (3/5) | 4 | 7 |
+| Landing roll | 6 | 86 | 5 | 9 |
+| Landing roll | 10 | 90 | 6 | 11 |
+| Landing roll | 14 | 94 | 7 | 13 |
+| Landing roll | 18 | 98 | 8 | 15 |
+| Landing roll | 23 | 103 | 9 | 17 |
+| Landing roll | 30 | 110 (1/7) | 10 | 19 |
+| Landing roll | 50 | 112 (7/7) | 11 | 21 |
+| Landing roll | 70 | 115 (6/7) | 12 | 23 |
+| Backstep | 1 | 85 (1/5) | 2 | 4 |
+| Backstep | 4 | 85 (4/5) | 3 | 6 |
+| Backstep | 7 | 87 | 4 | 8 |
+| Backstep | 11 | 91 | 5 | 10 |
+| Backstep | 16 | 96 | 6 | 12 |
+| Backstep | 20 | 100 | 7 | 14 |
+| Backstep | 28 | 108 | 8 | 16 |
+| Backstep | 45 | 112 (2/7) | 9 | 18 |
+| Backstep | 68 | 115 (4/7) | 10 | 20 |
+| Backstep over 70 % load | 1 | 85 (1/5) | 1 | 2 |
+| Backstep over 70 % load | 2 | 85 (2/5) | 2 | 4 |
+| Backstep over 70 % load | 5 | 85 (5/5) | 3 | 6 |
+| Backstep over 70 % load | 9 | 89 | 4 | 8 |
+| Backstep over 70 % load | 13 | 93 | 5 | 10 |
+| Backstep over 70 % load | 19 | 99 | 6 | 12 |
+| Backstep over 70 % load | 26 | 106 | 7 | 14 |
+| Backstep over 70 % load | 41 | 111 (5/7) | 8 | 16 |
+| Backstep over 70 % load | 66 | 115 (2/7) | 9 | 18 |
+
+**The last useful step comes before 120:** 116 for the roll, and during 115 for the landing roll and both backsteps. At 120 the limit
+reaches the next whole number without passing it. Basis: the params and the rule. The tie between 116 and 120 has not been run live.
+
+Tool: `Research\DS2 Scholar PC\tools\timeact_step_sim.py breakpoints`.
+
+## 4d. What is proven, and what is still being tested
+
+| Claim | Code | Live |
+|---|---|---|
+| The step looks at the end of the frame, and an exact hit switches the i-frames off | yes, in three builds | fits all eight recorded results |
+| Roll at 120 AGL: 31 game frames at 60 fps | yes | **yes**, PC Scholar |
+| Backstep at 120 AGL: 20, and 18 over 70 % load | yes | **yes**, PC Scholar |
+| Landing roll at 120 AGL: 23 | yes | not yet |
+| 116 to 119 AGL give the same roll as 120 | yes | not yet |
+| Every 30 fps count | yes | not yet; the community table agrees on 98 of 99 rows |
+| The other breakpoints | yes | not at real stat levels; the roll was checked at ratios 0, 0.25, 0.5, 0.75 and 1 |
+
+**Further testing is planned.** Dark Souls II is full of quirks, and another one could offset part of this or add to it. The
+counts above are how long the game's i-frame counter is up. Whether a hit lands also depends on the parts around it:
+
+- **A touch on the last protected frame may land on the next one.** In the 6 Nov logs, 2 of 12 hits did, while the hitbox was still
+  there. Three more turned up in later logs (Sir Alonne, blade 0.23 to 0.91 m clear). Likely cause, read in code: when a contact ends, the game reports "still touching" for one more
+  update (`140bdd280`), and that is judged with the new update's i-frames. No test has isolated it. If it holds, a roll at 120 AGL is fully safe for about 30 game frames, not 31. That is a sum, not a measurement.
+- **A near miss may cost more.** The physics engine keeps a contact until the shapes are 5 cm apart (code). If a held contact still hurts, a weapon that lingers
+  within 5 cm could hit for as long as it stays there, plus one game frame. Not tested (L109 part C).
+- **Hitboxes have their own edges.** They can open early and stay one game frame longer than their event
+  ([what else loses a frame](frame-edge-rounding-survey.md)). That changes how long an attack can hit, not how long you are protected.
+- **The order inside an update** is partly known: characters, physics, characters again, then hits (code). In the 6 Nov logs all 12
+  hits at the end of a roll were judged with the current update's i-frame counter.
+
+Planned: a video test where every i-frame can be counted on screen (L108), with 116 and 119 AGL
+against 120, then real hits around the last frame; late hits on their own (L109); and a true 30 fps run (L111).
 
 ## 5. Files
 

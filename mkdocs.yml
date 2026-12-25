@@ -56,6 +56,7 @@ nav:
       - "Bosses with two souls, and the past / present plan (2026-11-04)": network-test/two-soul-bosses.md
       - "Cut content in PS3 Scholar: what survives from the Network Test and vanilla (2026-10-23)": network-test/cut-content-scholar.md
       - "Cut content in the PC Scholar: what survives from PS3 Scholar (2026-10-24)": network-test/cut-content-pc.md
+      - "Does the Network Test lose a frame at an exact frame edge too? (NPUB90979, 24 Dec 2026)": network-test/frame-edge-rounding-nt.md
       - "Japanese network test (NPJB90625) vs Western network test (NPUB90979), first pass (2026-10-16)": network-test/jp-network-test-vs-us.md
       - "Llewellyn (リンド) - every reference, cut and shipped (2026-11-10)": network-test/llewellyn-references.md
       - "Lore check: 'Tark and Najka were duo bosses, code name Hell Scorpions' (2026-11-04)": network-test/tark-najka-duo-claim.md
@@ -95,7 +96,7 @@ nav:
       - "Ivory Warrior Ring: what its two numbers do (PC Scholar 1.0.3.0 live, PS3 Scholar and PC code, 25 Nov - 3 Dec 2026)": mechanics/ivory-warrior-ring.md
       - "Memory of the Giants: the fireballs and the rolling statue head (2026-11-10)": mechanics/giant-memory-fireballs-pc.md
       - "Mundane at SL50 before Shrine of Winter, PS3 v1.00 (2026-11-01)": mechanics/mundane-sl50-v100.md
-      - "Najka's damage cuts: the tail grab (x0.2) and the spell casts (x0.5) (2026-11-02)": mechanics/najka-damage-cuts.md
+      - "Najka's damage cuts: the tail grab (x0.2) and the spell casts (x0.5) (2026-11-02; live 19 Dec 2026)": mechanics/najka-damage-cuts.md
       - "NPCs who also invade (PC Scholar 1.0.3.0)": mechanics/npc-invaders-pc.md
       - "Parries and ripostes: which hits can be parried, and why Sir Alonne can't be riposted (PC Scholar 1.0.3.0, live 23 Nov 2026)": mechanics/parry-and-riposte-pc.md
       - "Parryable but never riposted: enemies with an empty riposte zone (PC Scholar 1.0.3.0, 2026-11-23)": mechanics/riposte-zones-pc.md
@@ -121,8 +122,10 @@ nav:
       - "Unused enemy attacks: set up but never requested by the AI": mechanics/unused-attacks-pc.md
       - "Vanquisher's Seal: where it comes from and what it does (2026-12-09)": mechanics/vanquishers-seal.md
       - "Victor's Stone: every warning about the Company of Champions, used or not (2026-12-09)": mechanics/victors-stone-warnings.md
+      - "What else loses a frame at an exact frame edge? (PC Scholar 1.0.3.0, 23 Dec 2026)": mechanics/frame-edge-rounding-survey.md
       - "When did Resistance / Agility become Adaptability / derived Agility? (2026-10-16)": mechanics/agility-timeline.md
       - "Which bosses count as hollow (PS3 v1.00, BLUS41045)": mechanics/hollow-bosses-v1.00.md
+      - "Which stat sets each bonus, and how long buffs last (PC Scholar 1.0.3.0, 2026-12-23)": mechanics/stat-curves-and-buff-durations.md
       - "Why knocked-down Amana maidens never stand up (PC Scholar 1.0.3.0, 2026-10-24 / 25)": mechanics/maidens-stay-down-pc.md
       - "Yearn and the Alluring Skull: how the decoy works, and which enemies take it": mechanics/yearn-decoy-pc.md
   - Builds, patches and discs:
@@ -209,5 +212,11 @@ nav:
       - "Randomness in event scripts: the dice, the game's percentage roll, and drawing without repeats (PC Scholar 1.0.3.0, 2026-11-18)": modding-scripts/randomness-in-scripts.md
       - "The legacy DS2 Mod Engine (PC Scholar 1.0.3.0, 2026-11-17)": modding-scripts/mod-engine-ds2.md
       - "Writing DS2 ESD files (PC Scholar 1.0.3.0, 2026-11-17)": modding-scripts/writing-esd-files.md
+  - "Modding: borrowing boss moves":
+      - Overview: modding-animations/index.md
+      - "A second version of a boss, beside the original (PC Scholar 1.0.3.0, 2026-12-16)": modding-animations/second-version-of-a-boss.md
+      - "Boss move swaps: what was tried, and what might work next (PC Scholar 1.0.3.0, 2026-12-16)": modding-animations/boss-move-swaps-so-far.md
+      - "Giving a boss another game's moves: the method (PC Scholar 1.0.3.0, 2026-12-16)": modding-animations/boss-animation-port-how-to.md
+      - "The files behind a boss's attacks (PC Scholar 1.0.3.0, 2026-12-16)": modding-animations/boss-animation-files.md
   - About: about.md
 # NAV-END

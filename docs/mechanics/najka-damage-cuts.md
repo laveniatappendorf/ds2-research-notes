@@ -1,4 +1,4 @@
-# Najka's damage cuts: the tail grab (x0.2) and the spell casts (x0.5) (2026-11-02)
+# Najka's damage cuts: the tail grab (x0.2) and the spell casts (x0.5) (2026-11-02; live 19 Dec 2026)
 
 !!! success "Status: Confirmed in code"
     Read from the game's code or logic (disassembly or data), but not run live. See [status labels](../status-labels.md).
@@ -77,10 +77,43 @@ Neither changes during the moves above.
   - its `c5030.nmb` has the same two event-170 records (byte search: same start, duration and value);
   - its `c503000_pl.tae` 111000 events are the same;
   - its EnemyCommonParam rows are the same.
-- Not tested live. A test: hit her during the tail stab and during a magic-spear cast with the same attack. Expect a
-  fifth and a half of the usual damage.
+- **Live on PC Scholar 1.0.3.0, 19 Dec 2026 (L28):** both cuts hold. The vanilla PC build was not tested live.
+  See "Live check" below.
 - Morpheme event times are read as clip fractions (see [Aava leap live test plan](../tools/aava-leap-live-test-plan.md)). The fit with the TAE (window opening 0.03 s before ultra armour)
   supports it.
+
+## Live check (PC Scholar 1.0.3.0, 19 Dec 2026, test L28)
+
+Boss Arena copy of PC Scholar 1.0.3.0, Najka row 503000 (HP 5,910), Steam offline. The player used a Claymore
+(item 1820000), one-handed R1 (PlayerDamageParam 10038800). The Practice Tool's move picker forced one move at a time
+("Always use this one"). Helpers: the Practice Tool picker, its target-HP button once (Najka back to 5,910 before
+C2), and `pcmem.py nodeath topup` for the player. Logs and recordings: `Testing\Completed\L28 Najka damage cuts\logs`
+(`RUN-SHEET.md`, `movelog_pc.py` logs).
+
+| Run | Forced move | HP lost per hit (logged) |
+|---|---|---|
+| C1 | none (her own attacks) | 315 x 5 |
+| C2 | 11, tail whip | 315 x 4 |
+| T1 | 13, tail stab | 63 (the author's reading; not logged) |
+| T1b | 13, tail stab | 63 x 3 in the window; 315 x 2 and 287 x 2 outside it |
+| S1 | 1, magic spear | 157 x 3, 143 x 6 |
+| S2 | 2, spreading spears | 157 x 3, 143 x 4 |
+
+- **The 315 / 287 split is the counter hit.** With every enemy's AI off (Practice Tool), the author's hits did 287 each
+  (read from the screen, not logged). 287 x 1.1 = 315.7, shown as 315. 1.1 is the Claymore's counter value
+  (WeaponTypeParam 161 `counter_damage` 1.1; WeaponParam `counter_damage_menu` 110 is the same, so this run can't
+  tell which of the two the game uses).
+- **Tail stab x0.2:** 63 = 0.2 x 315.7 = 63.1 (counter hits, as she was mid-attack). Tails and body took the same
+  damage (the author), which fits every hit capsule being part 3.
+- **Spear casts x0.5:** 157 = 0.5 x 315.7 = 157.9 and 143 = 0.5 x 287 = 143.5. So inside one cast some hits counted
+  as counter hits and some didn't. Which moments do was not logged (a lead for L64).
+  **Followed up 19 Dec (code + data + these logs):** her counter window (morpheme event 120, `AttackDuration`)
+  covers 0-0.900 of the attack 1 clip and 0-0.923 of attack 2. Every 157 landed inside it. The 143s came later: in
+  the cast's last 0.33 s, or after it, most likely during the burrow (x0.5, no counter window; not logged). From
+  `counter-window-enemies-pc.md`.
+- Fractions are dropped, not rounded (315.7 -> 315, 157.9 -> 157), on every value here.
+- The burrow (75017100) still happened with a move forced: the picker swaps attack requests, and the burrow isn't
+  one (no request in the log).
 
 Tools: `tools\tae_pc32.py` (vanilla PC 32-bit TAE), `tools\hitparts.py` (hit-capsule damage parts),
 `tools\nmb_events.py` (morpheme event tracks, PC Scholar networks). Ghidra: `Research\DS2 Scholar PC\Ghidra Project\script.cmd

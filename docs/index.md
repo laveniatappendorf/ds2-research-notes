@@ -24,8 +24,9 @@ If you want practical advice for playing the game, the community wikis are the b
 | [Modding: bonfires, bosses and enemies](modding-world/index.md) | For modders of the PC game: adding and moving bonfires, the respawn point, bringing bosses back, removing enemies, warps, NG+ and difficulty |
 | [Modding: menus, shops and text](modding-menus/index.md) | For modders: NPC menus, new dialogue lists, YES/NO questions, shops, giving items, restoring HP and Estus, game text and its limits |
 | [Modding: scripts, data and installing](modding-scripts/index.md) | For modders: event scripts and commands, flags and free ids, params, the Mod Engine, saves, crashes and testing habits |
+| [Modding: borrowing boss moves](modding-animations/index.md) | For modders: giving a boss the attacks of a Dark Souls 3 or Elden Ring boss, keeping the original beside it, and the files involved |
 
-The three *Modding* sections are different from the rest: they are notes for people making their own mods of the PC game,
+The four *Modding* sections are different from the rest: they are notes for people making their own mods of the PC game,
 from building the Boss Arena mod. See [the modding pages](how-to-read.md#the-modding-pages) for the tags they use.
 
 ## Using these notes

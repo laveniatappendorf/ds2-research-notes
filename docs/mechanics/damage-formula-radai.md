@@ -19,6 +19,15 @@ PhysDmg = (hMod x pMod x (pAR + atkAR) - DEF) / (pCut x hMod) x Rm and ElemDmg =
 In PvE (pMod = pCut = 6) this works out to (hMod x AR - DEF / 6) x Dm x ...: the same model the community calculator
 uses and that [Mundane at SL50](mundane-sl50-v100.md) used (max(11.5, AR - def/6) x MV).
 
+**Elemental damage has no flat step (checked 20 Dec 2026, code + one live case).** `CalcHpDamage` (`FUN_140138d50`)
+runs the same subtract-then-divide path for all five types, but the defence array it subtracts is built by
+`FUN_14031e6b0` (enemies) and `FUN_140380070` (players), and both zero all 13 slots and fill slot 0 (physical) alone.
+The elemental values (EnemyParam defence_magic ... dark, ChrParam +0xa0..+0xac; armour magic ... dark for players) go
+into the absorption block instead (`FUN_14031f570`: int x 0.01, clamped 0-1; `FUN_140381350`), which multiplies as
+(1 - absorption). So the guide's ElemDmg = AR x (1 - ElemRES / 100) is what the code does; physical is the only type
+with a flat subtraction. Live: fire against the Ogre (15 %) matched AR x 0.85 x MV in the 19 Nov run. Magic,
+lightning and dark have no live case; the code path is the same.
+
 | guide name | ours (SmithBox DS2S defs) |
 |---|---|
 | DamageParam.damageRate (Dm) | PlayerDamageParam.damage_mult |

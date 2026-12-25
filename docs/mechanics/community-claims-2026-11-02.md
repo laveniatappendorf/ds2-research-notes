@@ -83,7 +83,20 @@ The code explains the stunlock, but it is how every poise break works, not somet
 
 Kotaku (7 May 2015) reported the PC Scholar patch note: "Fixed issue whereby weapon durability was decreased
 drastically when used on enemy corpses, friendly characters, etc." The wear rate had been tied to frame rate, so 60 fps
-wore weapons out faster. Not checked in code.
+wore weapons out faster.
+
+**Code check, 25 Dec 2026 (partly answered).** Vanilla PC 1.10 (exe Jan 2015) compared with 1.11 (exe 16 Apr 2015, public 7 May 2015),
+function by function with relocated addresses masked:
+
+- **The corpse half of the fix [code].** 1.11's ChrDeadActionCtrl helper (`005cbdf0`) gained a call to `0075a0d0`, which the 1.10 version doesn't
+  have. It goes through 11 body slots of the dead character and takes each filled one out of its owner (or, if byte +0x490 is 1, one other
+  body), under the physics world's lock. Read as: the corpse's hit bodies leave the physics world. Not called for the main player.
+- **Why it could depend on frame rate [inferred].** In PC Scholar an ordinary hitbox reports "still touching" on every update
+  (`140bdd280`), and the hit manager (`1403b1870`) uses lists of (attacker, target, attack key) to stop repeats. If a corpse or a friendly character
+  didn't get a lasting entry, each update could cost wear again: twice as often at 60 fps as at 30.
+- **Not found:** the code that takes the wear, the friendly-character half of the fix, and whether the wear rate was exactly double. Not run in the
+  game. 1.10 and 1.11 can both be run for a live test.
+- **Not the i-frame rounding.** That is the animation step (`1404e4e20`), which was the same before launch and is still there in Scholar.
 
 ## 6. Ripostes deal more damage at 60 fps than at 30 fps: PLAUSIBLE (data fits the explanation)
 

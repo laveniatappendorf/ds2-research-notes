@@ -98,6 +98,15 @@ update, swept along the whole move. That is the mechanism behind points 2 and 3 
 8 / 9 sit relative to the hkpWorld step in the frame, how contact-callback hits become damage, and whether the
 character hit model is hard-keyframed too (point 1). Those decide that the gap is exactly one frame.
 
+**A still phantom reaches 5 cm further than its size (code read 24 Dec 2026, not tested live).**
+- When a phantom moves under 5 cm in a frame, `FUN_140bc1f70` asks Havok for the closest points and gives no settings of its own, so the query uses the world's
+  (`FUN_140d88760`), with a collision tolerance of 5 cm. `FUN_140bc2500` stores every point it gets back and never compares the distance.
+- So a still blast should hit from up to 5 cm outside its edge, going in or coming out. That Havok's query returns points out to the full tolerance is
+  how it is meant to work; the shape-pair code behind it wasn't read (inferred).
+- **No carry-over.** A phantom's entry has no pair count (+0x3C stays 0), so `FUN_140bdd280` reports it once as a new touch and erases it in the same update.
+  The ghost hit of section 4 should not happen with phantoms, and the two can't stack.
+- Example: the Old Dragonslayer's ground blast (162501121) is a phantom: radius x1.5 growing to 5.7, expansion field 0.5, life 0.95 s [data].
+
 ## Data
 
 Rule applied to all three damage tables (`cycle_period > 0 or hitbox_expand_speed > 0`):
@@ -143,7 +152,7 @@ re-triggering the attack (Radai's blade-dash loop), not from one multi-hit box.
 
 ## Live test (2026-11-06, PC Scholar 1.0.3.0, main Steam install, Steam offline)
 
-The author's character (all stats 99, 15-frame roll i-frames) against hollow soldiers in the Forest of Fallen Giants
+The author's character (low Agility, 15-frame roll i-frames; corrected 24 Dec, see below) against hollow soldiers in the Forest of Fallen Giants
 (EnemyDamageParam 1102011xx / 1102012xx / 1102021xx-1102024xx) and then a large knight (1330012x0 / x1, 1331012x1:
 capsules r 0.6 m x 2.2 m), all normal rigid hitboxes. Logged every game frame (~59 / s) with `tools\hitlog_pc.py log`,
 analysed with `tools\hitlog_analyse.py rolls` and short scripts. Logs in `hitlog-2026-11-06\`: `run1-standing` (30 s,
@@ -151,6 +160,11 @@ hits), `run2-running` (10 s, straight run), `run3-standing-geom` (30 s, hits), `
 hollow swings), `run5-rolls` (60 s, a bonfire warp, no swings: discarded), `run6-knight-rolls` (60 s, 24 rolls through
 the knight's swings). Death guard: `pcmem.py nodeath 3600 topup` (writes logged; its HP top-up to the 797 cap, clamped
 back to 598 by the game, shows up in the logs as fake HP changes, not hits).
+
+**Correction 2026-12-24:** this page said "all stats 99". The logs don't fit that: maximum HP is 598, against 2,505 in the
+18 Nov logs, and all 46 roll windows are 15 game frames, where 120 AGL (and the 18 Nov rolls) give 31. By the
+[i-frame rule](../mechanics/agility-iframes.md), 15 means 85 to 87 AGL. The real stats weren't noted. The results below don't
+depend on them.
 
 **Frame order (code, GameManagerImp update FUN_1401bf200):** characters part 1 -> PXWorld [+0x660] step (FUN_140bc0e90:
 pre-step listeners, hkpWorld step; FUN_140bc0f20: post-step listeners) -> characters part 2. Each frame's snapshot is
@@ -201,8 +215,16 @@ end of N-1" (what the step at N sees):
   - 30372 (hollow): physics 0.55 m and drawn 0.70 m clear at the hit frame; drawn already 0.56 m clear on frame 0;
   - 71107 (knight): touch on the last protected frame only; physics 1.43 m and drawn 2.84 m clear at the hit frame.
 - In the other 10 the hitbox was still touching on the hit frame.
-- In effect, i-frames end one frame early against an ongoing contact. Mechanism not traced: the PXBullet hit list
-  (FUN_140bdd280) or Havok keeping the contact for a step.
+- **A third ghost hit, found 24 Dec 2026** in a 23 Nov log, and the first measured on the real hit model: Sir Alonne's blade
+  (168000420) touched only on the last protected frame (40669, 0.39 m deep), was 0.91 m clear on the next, and took 487 HP there. 
+- **Two more on the real hit model, found later on 24 Dec** in the 30 Nov Alonne logs: 168001310, 25.6 cm deep then 22.7 cm clear, 1,091 HP (frame 247862);
+  168000320, 19.3 cm deep then 49.7 cm clear, 479 HP (654117). So of the 5 clean cases in all our logs (33 with the hit model, and the 6 Nov ones), all 5 hit.
+- **Exit margin, open:** Havok keeps a contact until the shapes are 5 cm apart (code). Whether a held contact hurts, and whether that adds to the ghost hit, is
+  L109 part C.
+- In effect, i-frames end one frame early against an ongoing contact. Likely mechanism, read in code on
+  24 Dec 2026: the PXBullet hit list (FUN_140bdd280) reports a contact that has just ended as "still touching" for one more
+  update, and that is judged with the new update's i-frames. It fits all five ghost hits; no test has isolated it. See
+  [the Network Test and exact frame edges](../network-test/frame-edge-rounding-nt.md).
 
 **5. Start of roll (checked 2026-11-07, same logs, 46 windows, all 15 frames; counter 1,1,1,2,2,2,1 x 9):**
 - No HP drop on any frame with the counter on, and no extra protected frame before it: the counter is used as is.
@@ -210,6 +232,11 @@ end of N-1" (what the step at N sees):
   frame before the counter came on and stayed in for 10 frames: no damage. Run 4 roll 31442 the same (hollow, 0.37 m,
   appeared on the first protected frame). A hitbox seems to join the physics step only on the frame after it
   appears (body = its spawn target then), so its first frame never hurts.
+- **Appearing already inside you usually costs one more frame (25 Dec 2026, old logs on the real hit model).** Of 10 clean cases (9 from Sir Alonne, 1 from an Old
+  Dragonslayer log, 162500010; no i-frames, no guard, nothing else touching), none hurt on the frame the hitbox appeared, 2 hurt one game frame later and 8 hurt two later.
+  In the 2, the overlap grew over that first step (by 2 and 4 cm); in the 8 it stayed the same or shrank. That fits
+  [contact margin](contact-margin-pc.md): with no surface crossing during the step, Havok would report an ordinary contact, a frame late. The cause is inferred, and
+  the split was noticed after the fact. Alonne's grab at 647394 hurt two frames after appearing, when it was already 2 cm clear.
 - Against the drawn models the window still sits one frame early, from the one-frame lag: the first counter frame
   judges the positions drawn on the frame before it, and the last protected pose is judged on the next frame, when
   the counter is 0. With the carry-over (4), a blade touching on the second-last protected pose also lands. No clean

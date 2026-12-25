@@ -25,7 +25,7 @@ How combat, stats and enemy behaviour work, from code and live checks.
 | [Ivory Warrior Ring: what its two numbers do (PC Scholar 1.0.3.0 live, PS3 Scholar and PC code, 25 Nov - 3 Dec 2026)](ivory-warrior-ring.md) | Confirmed live |
 | [Memory of the Giants: the fireballs and the rolling statue head (2026-11-10)](giant-memory-fireballs-pc.md) | Confirmed live |
 | [Mundane at SL50 before Shrine of Winter, PS3 v1.00 (2026-11-01)](mundane-sl50-v100.md) | Not yet rated |
-| [Najka's damage cuts: the tail grab (x0.2) and the spell casts (x0.5) (2026-11-02)](najka-damage-cuts.md) | Confirmed in code |
+| [Najka's damage cuts: the tail grab (x0.2) and the spell casts (x0.5) (2026-11-02; live 19 Dec 2026)](najka-damage-cuts.md) | Confirmed in code |
 | [NPCs who also invade (PC Scholar 1.0.3.0)](npc-invaders-pc.md) | From the data |
 | [Parries and ripostes: which hits can be parried, and why Sir Alonne can't be riposted (PC Scholar 1.0.3.0, live 23 Nov 2026)](parry-and-riposte-pc.md) | Confirmed live |
 | [Parryable but never riposted: enemies with an empty riposte zone (PC Scholar 1.0.3.0, 2026-11-23)](riposte-zones-pc.md) | From the data |
@@ -34,7 +34,7 @@ How combat, stats and enemy behaviour work, from code and live checks.
 | [Penalties for unmet stat requirements (PlayerLackOfStatsParam)](armour-requirement-penalties.md) | From the data |
 | [PlayerWeaponReinforceParam (PC Scholar only)](player-weapon-reinforce-param.md) | From the data |
 | [Radai's "Dark Souls II Damage Formula" guide and the game data (2026-11-01)](damage-formula-radai.md) | From the data |
-| [Retail roll i-frames: how derived Agility becomes invincibility (2026-10-16)](agility-iframes.md) | Not yet rated |
+| [Retail roll i-frames: how derived Agility becomes invincibility (2026-10-16)](agility-iframes.md) | Confirmed in code |
 | [Scaling letter grades, DEX's own scale and elemental infusion (2026-10-26)](scaling-letters-and-infusion.md) | Not yet rated |
 | [Seven community claims checked (2026-11-02)](community-claims-2026-11-02.md) | Not yet rated |
 | [Sir Alonne's moves: the range slash, the parry counter, the kick, the beam and every attack recorded (PC Scholar 1.0.3.0, live 24 and 30 Nov 2026)](sir-alonne-moves-pc.md) | Confirmed live |
@@ -51,7 +51,9 @@ How combat, stats and enemy behaviour work, from code and live checks.
 | [Unused enemy attacks: set up but never requested by the AI](unused-attacks-pc.md) | From the data |
 | [Vanquisher's Seal: where it comes from and what it does (2026-12-09)](vanquishers-seal.md) | From the data |
 | [Victor's Stone: every warning about the Company of Champions, used or not (2026-12-09)](victors-stone-warnings.md) | From the data |
+| [What else loses a frame at an exact frame edge? (PC Scholar 1.0.3.0, 23 Dec 2026)](frame-edge-rounding-survey.md) | Confirmed in code |
 | [When did Resistance / Agility become Adaptability / derived Agility? (2026-10-16)](agility-timeline.md) | From the data |
 | [Which bosses count as hollow (PS3 v1.00, BLUS41045)](hollow-bosses-v1.00.md) | From the data |
+| [Which stat sets each bonus, and how long buffs last (PC Scholar 1.0.3.0, 2026-12-23)](stat-curves-and-buff-durations.md) | Confirmed in code |
 | [Why knocked-down Amana maidens never stand up (PC Scholar 1.0.3.0, 2026-10-24 / 25)](maidens-stay-down-pc.md) | Not yet rated |
 | [Yearn and the Alluring Skull: how the decoy works, and which enemies take it](yearn-decoy-pc.md) | Confirmed live |
