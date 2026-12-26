@@ -16,11 +16,12 @@ take a spell **or** a resin. Community claim: about 80 % are better infused.
   infusions only compete on their physical part. No rings, no Sacred Oath, no enemy defence, one-handed AR
   (2h only halves the STR requirement, as the calculator does).
 - Every weapon at its max upgrade (+10 on all infusions in Scholar data).
-- SL120 from a Deprived start = 114 free points over 6 in each stat. R points are reserved for VGR / END / VIT / ATN /
+- SL120 from a Deprived start (level 1, 6 in all nine stats) = 119 free points. **Corrected 26 Dec 2026:** the first version
+  used 114, which is SL115. Everything below was re-run; the same weapons win uninfused, and the figures move by a point or two. R points are reserved for VGR / END / VIT / ATN /
   ADP (headline R = 40), the rest is placed on STR / DEX / INT / FTH to maximise that weapon's AR (exact search).
 - Weapon requirements, spell requirements (Magic Weapon INT 10, Great 18, Crystal 28, Sunlight Blade FTH 36,
   Dark Weapon 16 / 14, Resonant 15 / 24) are enforced.
-- Mundane: bonus uses the lowest of all nine stats, so all nine are levelled together (about 18 each at R = 0).
+- Mundane: bonus uses the lowest of all nine stats, so all nine are levelled together (about 19 each at R = 0).
 - Buffs tried: Magic / Great Magic / Crystal Magic Weapon, Sunlight Blade, Flame Weapon, Dark Weapon, Resonant Weapon
   (100 % durability); resins Aromatic Ooze, Gold / Charcoal / Dark Pine. Uninfused row may use any legal spell or resin,
   infused rows any spell (the calculator's resin flag is N on every infused row).
@@ -35,11 +36,11 @@ take a spell **or** a resin. Community claim: about 80 % are better infused.
 | no Resonant Weapon, R = 40 | 191 / 196 | 5 |
 | no buffs at all, R = 40 | 184 / 196 (93.9 %) | 12 |
 
-- Median infused advantage with buffs (R = 40): +25 % (p10 +7 %, p90 +35 %).
-- Uninfused wins (R = 40, with buffs): Chaos Rapier (+7.5 % uninfused, Charcoal Pine Resin), Sanctum Mace (+6 %),
-  Caestus (+3 %), Bound Hand Axe (+2 %), Ivory King Ultra Greatsword (+2 %, no buff). Crescent Axe and Sorcerer's
-  Twinblade are within 1.2 % the other way.
-- Winning infusion among infused-best weapons: Dark 135, Magic 31, Fire 10, Lightning 8, Raw 5, Mundane 2.
+- Median infused advantage with buffs (R = 40): +25 % (p10 +8 %, p90 +35 %).
+- Uninfused wins (R = 40, with buffs): Chaos Rapier (+9 % uninfused, Charcoal Pine Resin), Sanctum Mace (+6 %),
+  Caestus (+4 %), Bound Hand Axe (+2.5 %), Ivory King Ultra Greatsword (+2 %, no buff). Crescent Axe is
+  within 0.5 % the other way.
+- Winning infusion among infused-best weapons: Dark 139, Magic 27, Fire 10, Lightning 8, Raw 5, Mundane 2.
 - Non-infusable boss weapons (melee list): **11** - Mytha's Bent Blade, Umbral Dagger, Vanquisher's Seal, Key to the
   Embedded, Chariot Lance, Scythe of Want, Dragonslayer Spear, Ivory Straight Sword, Aged Smelter Sword, Smelter Sword,
   Notched Whip. (Excluded from the percentages.)
@@ -52,7 +53,7 @@ Per category, nearly all are 100 % infused-best (Axe 7/8, Fist 1/2, Greathammer 
   reinforce-table base for that element)` even on a weapon with no such element, and a matching infusion adds a
   share bonus on top. Whether the base term is real on an uninfused weapon is the open question 6 in
   [attack-rating live check plan](../tools/ar-live-check-plan.md); the live check has not been run. If it is smaller than modelled, uninfused loses more.
-- Dark infusion wins 135 mainly through Resonant Weapon / Dark Weapon, but removing Resonant changes nothing at the
+- Dark infusion wins 139 mainly through Resonant Weapon / Dark Weapon, but removing Resonant changes nothing at the
   headline (still 191).
 - 97 % (93.9 % with no buffs) is well above the community ~80 %. The claim probably uses lower investment, other stat
   splits or a different weapon pool (shields, bows, boss weapons counted as not-infused would give 191 / 207 = 92 %).
@@ -63,21 +64,21 @@ Files: `infusion-vs-uninfused-sl120-R40.tsv` (every weapon, best set-up each sid
 ## Addendum 2026-11-04: against enemy resistances
 
 [Enemies sheet of the calculator](../builds/damage-calculator-vanilla.md#enemies-sheet) (Evan's export): 644 PvE rows, 2283 spawns. Per hit, as the calculator's WeaponDamage sheet:
-physical = max(11.5, (phys AR - DEF / 6) x slash/thrust/strike mean), element = AR x (1 - element defence %). Averages
+physical = max(70 / 6, phys AR - DEF / 6) x slash/thrust/strike mean (the floor corrected 26 Dec 2026, errata E-069), element = AR x (1 - element defence %). Averages
 (spawn-weighted): flat DEF 490, defence Magic 26.4 %, Lightning 29.6 %, Fire 30.6 %, Dark 31.4 % (unweighted 28.8 / 29.8 /
 31.9 / 31.9). So Dark does ~7 % less per AR point than Magic. Same R = 40 set-up, configs re-picked for the enemy mix.
 
 | | raw AR | vs enemies (spawn-weighted) |
 |---|---|---|
-| infused best vs uninfused best, mean / median | +24.9 % / +25.9 % | +13.8 % / +11.1 % |
+| infused best vs uninfused best, mean / median | +24.8 % / +25.6 % | +13.7 % / +10.8 % |
 | infused ahead | 191 / 196 | 174 / 196 |
-| Dark vs best of Magic / Lightning / Fire, mean | -0.3 % (Dark ahead 133) | -3.6 % (Dark ahead 6) |
+| Dark vs best of Magic / Lightning / Fire, mean | -0.3 % (Dark ahead 141) | -3.5 % (Dark ahead 6) |
 
-- Dark's 135 wins were razor-thin: its lead over the best other element is about 0.3 % in AR, so the ~7 % resistance gap
+- Dark's 139 wins were razor-thin: its lead over the best other element is about 0.3 % in AR, so the ~7 % resistance gap
   flips it. Under the enemy mix the best infusion is Magic 146, Raw 8, Fire 7, Lightning 6, Dark 5, Mundane 2.
 - Infusion still beats uninfused: the flat DEF / 6 comes off the physical part only, which hurts uninfused weapons more.
 - 22 weapons flip to uninfused (worst Caestus -24 %, Bound Hand Axe -13 %, Chaos Rapier -12 %, Puzzling Stone Sword -11 %).
-- Unweighted enemies: Dark ahead on 8 / 196, mean -2.4 %. Per-enemy variation (Dark-weak enemies exist) and bosses not split out.
+- Unweighted enemies: Dark ahead on 8 / 196, mean -2.3 %. Per-enemy variation (Dark-weak enemies exist) and bosses not split out.
 Scripts: tools\infusion_sl120\ enemies.py, run2.py, an2.py, an3.py.
 
 ## Related pages

@@ -105,7 +105,9 @@ The regulation changed in 5 params: 12 rows changed, 197 added, 10 removed.
 - **New rows:** 187 PlayerDamageParam rows (20083300 to 35310004) and 10 SpellParam rows (31300000 to 35310000).
   PS3 has all 10 spell rows and 174 of the 187 attack rows by 1.08.
 - **Two enemy bullets' tracking:** EnemyBulletParam 110501210 and 111800910.
-- **EnemyCommonParam:** 3 rows changed and 10 removed. EnemyParam 502009 points to a different common row. The removed
+- **EnemyCommonParam:** 3 rows changed and 10 removed. The changes are to physical absorptions (slash / thrust / strike): 752000
+  0.42 -> 0.56 on all three, 503000 0.57 -> 1.0 / 1.35 / 1.0, 502001 1.0 -> 0.3 on all three (readable since 26 Dec 2026, errata
+  E-138). EnemyParam 502009 points to a different common row (502000 -> 502001). The removed
   rows are DLC placeholders (next section).
 
 ## DLC enemies in the spring 2014 builds

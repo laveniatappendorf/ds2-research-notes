@@ -106,13 +106,13 @@ names, or under 200 triangles and over 8 m). Overview maps: `unused-map-pieces\o
 | m10_32 | Shaded Woods | 1 (1 / 0) | 0 | 0 | 0 | 1 | 0 | 0 | 0 | | 0 | a dead tree |
 | m10_33 | Doors of Pharros | 6 (4 / 2) | 3 | 0 | 1 | 2 | 0 | 0 | 0 | | 1 | older house clusters, a blockout box |
 | m10_34 | Grave of Saints | 25 (21 / 4) | 1 | 1 | 10 | 8 | 1 | 3 | 0 | signs | 2 | mostly the Gutter's unused pieces, two big complexes, hanging corpses |
-| m20_10 | the giant memories (name not checked) | 7 (2 / 5) | 0 | 1 | 3 | 1 | 0 | 2 | 0 | | 0 | a rock arch, floor slabs, Forest copies |
+| m20_10 | the giant memories (name not checked) | 7 (2 / 5) | 0 | 1 | 3 | 0 | 0 | 3 | 0 | | 0 | a rock arch, floor slabs, Forest copies |
 | m20_11 | Shrine of Amana | 32 (4 / 28) | 0 | 1 | 10 | 17 | 3 | 0 | 0 | signs | 4 | root-wrapped towers, cliffs off the map, marker scatters, a mannequin |
 | m20_21 | Drangleic Castle | 23 (22 / 1) | 0 | 0 | 5 | 13 | 2 | 0 | 2 | signs | 4 | rotunda, knight statue, dials and a turntable, a long colonnade bridge, a throne |
 | m20_24 | Undead Crypt | 70 (70 / 0) | 0 | 1 | 22 | 17 | 2 | 0 | 2 | 25 hall, signs | 4 | older corridors, central-hall segments, huge round structures, a statue |
 | m20_26 | (name not checked) | 3 (1 / 2) | 0 | 0 | 0 | 2 | 0 | 1 | 0 | | 0 | rocks, a claw-like root spire |
 | m40_03 | Dark Chasm of Old | 104 (102 / 2) | 0 | 1 | 4 | 77 | 11 | 4 | 2 | signs, 4 labelled props | 5 | **an earlier, larger Dark Chasm**, the cave kit it was built from, statues, tents, a dragon ribcage |
-| | **Total** | **874 (749 / 125)** | 30 | 67 | 180 | 424 | 91 | 25 | 12 | 4 empty, 25 hall, 16 known | 118 | |
+| | **Total** | **874 (749 / 125)** | 30 | 67 | 180 | 423 | 91 | 26 | 12 | 4 empty, 25 hall, 16 known | 118 | |
 
 Brightstone Cove Tseldora (m10_14) and m10_29 have none. Of the two whole-map pieces, Lost Bastille `m0000` counts under
 "part" (43%) and Dark Chasm `m0000` under "prop" (only 13% of it lies on placed geometry; see below).
@@ -449,8 +449,8 @@ tower, at (-368, 13, -225); `m0002`/`m0003`, two revisions of one plateau lying 
   (-73, 34, 111); an older 60 m plaza floor (`m0020`, 73%); a candelabra.
 - **Doors of Pharros (m10_33):** three house clusters lying 96-97% on the placed `m0451`-`m0453` (older versions), a
   house facade, and a 300 m, 83-triangle blockout box.
-- **The giant memories (m20_10):** a 39 m rock arch, floor slabs, a vault, and two Forest of Fallen Giants pieces
-  (`m0118` identical to the Forest's placed one).
+- **The giant memories (m20_10):** a 39 m rock arch, floor slabs, a vault, and three Forest of Fallen Giants pieces
+  (`m0100`, `m0118` and `m0129`, all identical to the Forest's placed ones; `m0100` was missed until 26 Dec 2026).
 - **Forest of Fallen Giants (m10_10):** one listed tree-card scatter, a duplicate of the placed `m0312`.
 - **Dragon Aerie (m10_27):** columns, a pedestal, rocks. **m10_30:** a pedestal. **Shaded Woods (m10_32):** a dead tree.
   **m20_26:** a rock identical to the placed `m0023`, a claw-like root spire, rocks.
@@ -483,7 +483,7 @@ such glyph pieces weren't drawn, so a very short label (one or two simple charac
   Chasm. Shared test-map textures `m99_91` and `m99_94` turn up in a few pieces in several maps, placed and unplaced.
 - **Prefixed placeholder textures** (`Dummy_K`, `test_0006`, `*_kari`, `*_dummy*`) appear on 68 unused pieces, but
   also on many placed ones, so they're no sign of "unused" by themselves.
-- **Shared pieces:** 25 unused pieces have exact geometry that is placed somewhere (often another map: Wharf cages =
+- **Shared pieces:** 26 unused pieces (not counting Drangleic's sky dome `m9001`) have exact geometry that is placed somewhere (often another map: Wharf cages =
   Aldia's Keep's, the Dark Chasm twisted pillar `m2501` is listed in the Bastille, Iron Keep and the Gutter). The Gutter
   and Grave of Saints share twelve unused pieces.
 - **Kits:** most "prop" pieces are members of modular kits next to the placed members (walls, vaults, stairs, tunnels,

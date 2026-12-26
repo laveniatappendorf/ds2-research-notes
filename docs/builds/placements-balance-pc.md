@@ -195,7 +195,7 @@ over 130,000 apparent field changes (112 params) down to 4,758 (59 params), with
 (co-op time, physics textures, light intensities).
 
 **Fixed for every PS3 tool (2026-10-24).** The shared `paramdef.py` now reads big-endian rows with high-bit bitfields
-and the per-field readings measured by `..\..\DS2 Network Test\tools\ps3fields.py` (131 fields in 72 param types, kept
+and the per-field readings measured by `..\..\DS2 Network Test\tools\ps3fields.py` (286 fields in 93 param types since 26 Dec 2026; the first version missed 155 of them, errata E-131; kept
 in `ps3fields.json`; these use the PS3 def set, while this note's own conversions use the PC defs). Where a field's
 bytes are identical on both platforms, the PS3 value now reads the way the PC and SmithBox read those bytes.
 

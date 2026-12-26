@@ -19,8 +19,12 @@ how `paramdef.py` read PS3 params:
 - PS3 bitfields are packed from the high bit;
 - the community defs give some fields the wrong width (a u8 typed u32, a float typed as four u8 …).
 
-Both are fixed: per-field readings are measured by `..\..\DS2 Network Test\tools\ps3fields.py`, 131 fields in 72 param
-types. `balance_changes.tsv` / `balance_params.tsv` are regenerated.
+The first fix, in October, measured per-field readings with `..\..\DS2 Network Test\tools\ps3fields.py` but found only 131 of the
+fields that need one. **Corrected 26 Dec 2026** (errata E-131): it's now 286 fields in 93 param types, and `balance_changes.tsv` /
+`balance_params.tsv` are regenerated. 1,051 of the 58,827 changed values read differently, in 19 fields, nearly all unnamed. No
+figure quoted in this note uses one of them. The Destructive Greatarrow's 200 -> 250 now has its right name, `damage_durability`.
+
+What the October fix changed:
 - **Same 58,827 changed fields in the same rows and params.** What changed is presentation:
   - the names of the flag bits that change in PlayerDamageParam / EnemyDamageParam (`target_*`);
   - the values shown for mis-sized fields, e.g. WeaponAttackMotionParam `attack_type` 117440512 -> 7,
@@ -30,7 +34,7 @@ types. `balance_changes.tsv` / `balance_params.tsv` are regenerated.
 
 ## 0. Summary
 
-- **116 of the 220 shared params differ: 15,830 changed rows and 8,255 new ones** (most new rows are DLC). The
+- **116 of the 220 shared params differ: 15,819 changed rows and 8,255 new ones** (most new rows are DLC). The
   patches retuned almost every combat table.
 - **The disc is at patch 1.10 (Calibrations 1.13)**: it has the 1.10 changes (Covenant of Champions damage, Awestone
   drops, Human Effigy rewards, covenant devotion, Agape Ring), and its regulation binder's version field reads

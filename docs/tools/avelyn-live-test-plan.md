@@ -53,7 +53,7 @@ Predictions come from `..\tools\avelyn_predict.py`.
 
 ## Session steps
 
-1. **Back up the save.** Copy `C:\Games\PS3 Emulator\rpcs3-v0.0.39-18764-aeaa62a2_win64_msvc\dev_hdd0\home\00000001\savedata\NPUB31358-GAME_000`
+1. **Back up the save.** Copy `<RPCS3 folder>\dev_hdd0\home\00000001\savedata\NPUB31358-GAME_000`
    to `..\saves\<date>_before_avelyn_test`.
 2. **Check the reads.** Run `..\tools\vmem.py checks`; every row must read OK.
 3. **Dry run in Things Betwixt.** Start the logger. Undead Travelers must read 160 or 180 HP (EnemyParam

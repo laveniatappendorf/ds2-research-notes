@@ -133,5 +133,7 @@ predicate's meaning), `FUN_140412570` (bonfire intensity).
 - **None of this has been watched in game.** It is read from code and params only.
 - The predicate is a virtual call and its target was not resolved statically. "Owner versus guest" is argued
   from what else the same predicate gates, not read off a symbol.
-- Item Discovery is not modelled anywhere here; every percentage is the raw `chance_lot_N` value.
+- Item Discovery is not modelled here, and every percentage is the raw `chance_lot_N` value. That isn't always the chance per
+  kill: tables that roll three times drop their items about three times as often (Gyrm Warrior weapons 3 % -> 8.7 %). The chance
+  per kill is in `weapon-drop-rates.xlsx`.
 - Whether a guest's roll is also reported to the host, or stays purely client-side, was not traced.

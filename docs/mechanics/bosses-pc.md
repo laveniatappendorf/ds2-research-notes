@@ -38,9 +38,9 @@ Full output: `bosses_pc.txt` (every fight), `bosses_pc.tsv` (every changed field
 | Giant Lord | damage-to-player multiplier 1.0 → 0.8 | −20 % damage |
 | Ancient Dragon | damage-to-player multiplier 1.0 → 0.6; an unnamed target flag (`target4`) set on all 13 attacks | −40 % damage |
 | Royal Rat Authority | damage-to-player multiplier 0.9 → 0.7 (1.00: 1.0) | −22 % damage |
-| Smelter Demon | 2 of 12 attacks 747 → 515 (1.00: 686) | −31 % on those two |
+| Smelter Demon | 4 of 28 damage rows: 747 → 515 on two (1.00: 686), 1026 → 825 on two more (130501040, 130501320; 1.00: 941) | −31 % and −20 % on those |
 | Throne Watcher | 1 of 23 attacks 581 → 317 | −45 % on that one |
-| Freja (spiders) | 1 of 8 spider attacks 302 → 220; spider AI reworked (see below) | Freja herself unchanged |
+| Freja (spiders) | 1 of 8 spider attacks 302 → 220; on PC some spiders hold a new weapon row with its own five attacks (120301110 to 120301520); spider AI reworked (see below) | Freja herself unchanged |
 | Skeleton Lords | minion spawn points in the arena: Bonewheels 4 → 2; Falchions skeletons 2 → 3 (new row, 0 souls); Estoc & Shield skeletons 4 → 12 (new row, HP 290 → 220, 0 souls); Falchion & Shield 2 (same) | fewer Bonewheels, more but weaker skeletons (how many each Lord releases is set by map events, not compared) |
 | Flexile Sentry | body capsule height 3.8 → 3.3; Suspicious Shadows (the NG+ ones in the fight and the Wharf's): 12 attacks' second damage part 50 → 65, souls 250 → 350 | |
 | The Rotten | body capsule radius 2.2 → 3.0 | wider body collision |
@@ -138,8 +138,9 @@ are identical. Parameter bytes are only compared in their first 16 bytes across 
 
 - Every boss attack [lost weapon durability damage](../builds/1.01-to-1.03.md#102-103-data-scripts-and-a-second-balance-pass-calibrations-103-104) (5 → 4), and all bosses moved to new NG+ tables (ids +30).
 - **Attack damage was tuned both ways**:
-  - down: Last Giant 659 → 622 on its main attacks, Freja two attacks 880 → 697;
-  - up: Smelter Demon two attacks 686 → 747 (then 515 on PC), Pursuer one attack 427 → 464, Chariot's Black Hollow
+  - down: Last Giant 659 → 622 on its main attacks (24 of its 37 damage rows drop, by 4-6 %), Freja two attacks 880 → 697;
+  - up: Smelter Demon 16 of 28 damage rows by about 9 % (686 → 747, then 515 on PC; 941 → 1026, then 825 on PC), Executioner's
+    Chariot four rows 453 → 493, Pursuer one attack 427 → 464, Chariot's Black Hollow
     Mages +9 %, Congregation priests and magus +9 % (with more poise damage).
 - [Lost Sinner HP](../builds/balance-vanilla-vs-scholar.md#7-enemies) 3,900 → 3,560. Last Giant damage-to-player multiplier 1.0 → 0.9, Royal Rat Authority 1.0 → 0.9.
 - AI edits: Ruin Sentinels 4 changed lines; Looking Glass Knight 18; Freja's spiders 95; the Skeleton Lords' skeletons
@@ -147,6 +148,10 @@ are identical. Parameter bytes are only compared in their first 16 bytes across 
 
 ## How it was done
 
+- **Corrected 26 Dec 2026** (errata E-136). An enemy's attacks hang off its weapon rows as well as its own behaviour row, and
+  the tool only read the second. The figures above now include the missing ones, and `bosses_pc.txt` names the
+  rows each enemy's attacks came from. Data only, not
+  measured live.
 - `tools\bosses_pc.py`: fights from the community SOTFS sheet, rows from each build's own generators (GeneratorParam →
   GeneratorRegistParam). Each row's whole chain is compared: EnemyParam, Common, Move, LogicCom, the four behaviour
   params, AttackMove, Damage, Bullet, DamageCtrl, EquipWeapon, DefaultLogic and NG+ tables; LogicEzStateSharedParam is

@@ -15,7 +15,7 @@
 | `morpheme4/chr/c<id>.anibnd.dcx` | the animation network (`.nmb`) and every clip (`.nsa`) | follows `behavior_param_id` [live L89] |
 | `timeact/chr/c<id>_pl.tae` | hits and other timed events | `behavior_param_id` [live L89] |
 | `timeact/chr/c<id>_snd.tae`, `_sfx.tae` | timed sounds, timed effects | as above |
-| `ezstate/ai<id>.esd` | which attack he picks, and when | EnemyDefaultLogicParam `enemy_param_id` [live L96] |
+| `ezstate/ai<id>.esd` | which attack he picks, and when | the generator's `DefaultLogicParamID` [code and data, 26 Dec 2026; not `enemy_param_id`, which had the same value in L96] |
 | EnemyBehaviorParam, -Second, -Third, EnemyComboBehaviorParam | which damage rows and attack speeds each attack and combo uses | his weapon: EnemyParam `equip_weapon_id_0` → EnemyEquipWeaponParam, whose first field is the behaviour row's id [code] |
 | EnemyDamageParam | damage, hitbox size and where it hangs | named by the rows above, or by an event |
 

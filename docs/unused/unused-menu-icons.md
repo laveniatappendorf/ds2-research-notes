@@ -49,8 +49,9 @@ Cells are (row, column) of 26 px from the top left.
 ## Layout decode (2026-10-26, same day): the sheet is orphaned in the Network Test too
 
 Partial `.flo` reader: `..\..\DS2 Network Test\tools\flo.py` (header, texture table, sprite records; the node tree,
-keyframes and text nodes are recognised but not decoded). Findings, over all 46 US Network Test layouts, the JP
-Network Test's and v1.00's:
+keyframes and text nodes are recognised but not decoded). Findings, over all 47 US Network Test layouts, the JP
+Network Test's and v1.00's (rechecked 26 Dec 2026 after `flo.py` was fixed: it now finds every image record that each
+layout's own list counts, on all four PS3 builds, and the findings below hold):
 
 - **No layout references `Icon_04_Priestess`**, in either Network Test: it is not in any layout's texture table,
   and the EBOOTs name no texture at all (textures are reached only through layout tables). The sheet is packed into

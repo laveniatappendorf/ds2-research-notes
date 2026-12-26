@@ -56,13 +56,15 @@ answer (Fire Smelter Hammer ~395): one in-game look at the AR shown at SL1 would
 
 Tool: `tools\lackcheck.py` (info / read / sweep / give / run). Done so far, on the all-99 test character in
 Huntsman's Copse (m10_15): Old Knight Hammer, Smelter Hammer, Uchigatana and Handmaid's Ladle given to the bag;
-a DEX sweep 99 -> 1 left the attack block group A ([[PlayerCtrl+0x230]]+0xF08+0x1C) at 153 throughout, so it is
-NOT recomputed on a stat change (probably filled per swing; unconfirmed). DEX put back to 99.
+a DEX sweep 99 -> 1 left the attack block group A ([[PlayerCtrl+0x230]]+0xF08+0x1C) at 153 throughout. **That shows
+nothing about the penalty or about when group A is worked out** (corrected 26 Dec 2026): the sweep measured straight after
+each write, and the game goes on using the old stat until the area is reloaded (errata E-091). DEX put back to 99.
+The tool now waits after each value until the game uses it, so expect one warp to the same bonfire per value.
 
 Resume:
 1. Start the recorder (background), then the author equips the Old Knight Hammer in right-hand slot 1, one-handed:
    `uv run --no-project --python 3.12 python -I -X utf8 tools\lackcheck.py run STR 99,30,29,27,24,20,15,10,6 2 60 okh-str 2730000`
-   (waits for the weapon, three beeps; one R1 after each high beep; two low beeps = done; CSV in findings\lack-live\).
+   (waits for the weapon, three beeps; warp to the bonfire you stand at each time it asks; one R1 after each high beep; two low beeps = done; CSV in findings\lack-live\).
 2. If group A doesn't refill on an air swing, or doesn't drop below 250 when short: measure HP drops on an enemy
    instead (Arena.chrs_of / set_hp in DS2 Boss Arena\tools\arenalib.py; damage = (AR - DEF/6) x MV).
 3. Then Uchigatana DEX 16 -> 6 (STR 99) for the DEX side, Smelter Hammer at all 6 one- and two-handed for the SL1

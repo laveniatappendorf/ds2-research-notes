@@ -51,7 +51,7 @@ decoder (NT 320-byte rows, v1.00 356), so only the first words were read.
 | | c7005 (adult Herald, placed) | c7015 (child, unplaced) |
 |---|---|---|
 | size | 1.14 x **1.58** x 0.36 m | 0.84 x **1.21** x 0.46 m |
-| triangles / bones | 9,254 / 182 | 6,943 / 111 |
+| triangles / bones | 14,084 / 182 | 10,188 / 111 |
 | cloth physics | yes (`c7005_Cloth`) | yes (`c7015_Cloth`) |
 | textures | `c7000` set + `feather_c7000_F` | `c7010` set |
 | animations | 60 | **79** |

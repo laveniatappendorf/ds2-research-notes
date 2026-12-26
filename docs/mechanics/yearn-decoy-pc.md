@@ -102,7 +102,7 @@ Read from the AI scripts' call graphs (sub-machine calls = command `6:<group>`) 
   - Hollow Soldier 111 (wait and search) and 113 (look around)
   - Hollow Infantry archer 112
   - Royal Swordsman 102
-- **Per generator** (`findings\yearn_decoy_generators_pc.tsv`, `tools\yearn_decoy_table_pc.py`): of **2,458 spawn points**, only **103** have an idle behaviour with a decoy search, and only **15 also have the Yearn flag and 13 the skull flag**. **1,156** have the framework's 50 m search plus a decoy flag. Forest examples:
+- **Per generator** (`findings\yearn_decoy_generators_pc.tsv`, `tools\yearn_decoy_table_pc.py`): of **2,458 spawn points**, only **103** have an idle behaviour with a decoy search, and only **15 also have the Yearn flag and 13 the skull flag**. **1,156** have the framework's search plus a decoy flag: 50 m for 1,146 of them, 100 m for 8 skeletons and boars in Elana's fight, 200 m for 2 Bonewheel Skeletons in the Skeleton Lords' (read from each script, not tried live; corrected 26 Dec 2026, errata E-139). Forest examples:
   - Hollow Soldiers 2501–2504, think 111, 20 m, together near Cardinal Tower
   - archers 2031 / 2033, think 112, 20 m
   - most other Forest soldiers are think 10 / 100 / 150 etc., with no idle search
@@ -140,7 +140,7 @@ Each spawn point's idle behaviour (AIThinkID) is classed by the rule checked liv
 
 | Class | Rule | While idle | Spawn points |
 |---|---|---|---|
-| **framework** | AIThinkID 10–60, the shared combat framework drives it | goes for the decoy, up to 50 m by the script (live: up to 17 m seen) | 1,399 |
+| **framework** | AIThinkID 10–60, the shared combat framework drives it | goes for the decoy, up to its script's range: 50 m for nearly every flagged spawn, 100 m for the 8 in Elana's fight (live: up to 17 m seen) | 1,399 |
 | **searches** | a special behaviour with a decoy-enabled search | goes for it within that range (static only) | 91 |
 | **close guard** | a special behaviour that uses its target directly | only up close; distance hint from the script (live: 103 within ~6 m) | 84 |
 | **ignores** | other special behaviours | takes it as a target, does nothing | 737 |
@@ -150,7 +150,7 @@ With the flags applied, across 2,458 spawn points:
 - **Yearn:** 644 would go for it while idle, 52 only up close.
 - **Skull:** 564 would go for it while idle, 37 only up close.
 
-Per enemy type (759 EnemyParam ids): 210 have the Yearn flag and 164 the skull flag. All of those take a decoy within 50 m once fighting you. Of them, 162 / 129 have at least one spawn point that takes Yearn / the skull while idle.
+Per enemy type (759 EnemyParam ids): 210 have the Yearn flag and 164 the skull flag. All of those take a decoy once fighting you, within 50 m (100 or 200 m for the 10 spawn points named in section 2b). Of them, 162 / 129 have at least one spawn point that takes Yearn / the skull while idle.
 
 Still assumed: the enemy's AI must be running (`ChrAi + 0x5E` bit 0, rule unknown). The framework's 50 m is the script's figure.
 
@@ -270,13 +270,9 @@ Setup: Cardinal Tower, 12 Hollow Soldiers tracked, the orb landing 14 to 16 m in
 - **Character / items (no Cheat Engine):** `arenactl.py` run **without** `-I` (`give 31220000`, `give 60530000:20`, `give 50910000`, `stats 99`, `warp <bonfire id>`); `pcmem.py` (`bonfires light <ids>`, `near`, `player`).
 - **Memory routes:** ChrAi from a character: `[[[chr + 0xE8] + 0x18] + 0x20]`; lock-on target: `[GMI + 0x20] -> +0x28 -> +0xB0 -> +0x18 -> +0xC0`; enemy position: `hm = [[chr + 0xE0] + 0x1B8]`, body = `[hm + 0x80 + 6 * 0x80]`, position at body + 0x1A0 (the player-style chain is wrong for enemies); orb position: DamageManager `[[BaseA] + 0x10]` records (0x128 bytes, id at +0x1C, PXBullet at +0x08, position at PXBullet + 0x20).
 - **Finding live enemies** by EnemyParam id (`pcmem.live_chrs`) takes 60 to 90 s per scan and goes stale after every rest or reload: launch the tool, wait for "RECORDING", cast, do not rest in between. When launching with PowerShell `Start-Process`, **quote paths that contain spaces**.
-- **Ghidra:** the MCP entry in `.mcp.json` now points at `DS2SPC.gpr` and `C:\ghidra_12.0.4_PUBLIC` (the old Mac entry is kept as `ghidra-mac`).
-  Only one process can open the project: if another session's `pyghidra-mcp` is still running it holds `DS2SPC.lock` and the MCP fails with "Connection closed".
-  Fallback used on 14 Nov: copy `DS2SPC.gpr` + `DS2SPC.rep` elsewhere and run headless `AnalyzeHeadless ... -readOnly -postScript` on the copy (about 30 s a run; `script.cmd` in the
-  Ghidra Project folder shows the command line).
 - **Logger, second version:** `tools\decoy_watch_pc.py` (14 Nov, not yet run live; `--test` first). Enemies from the AiManager list (no scan, survives reloads), per sample the target,
   battle flag, "search ran" byte and cooldown, the enemy's own perception bits for the player, positions; log `decoy_watch_log.tsv`, `--trace` per-sample file, `--tp` teleport hotkeys
-  (Ctrl+F5-F7 save, F5-F7 jump; writes).
+  (Ctrl+Alt+1-3 save, Alt+1-3 jump; writes).
 - **Memory entrances:** the Forest (m10_10) event script starts [the three Giants' memory entrances](giant-memory-fireballs-pc.md#1-one-map-three-entrances) (groups 37000 / 37010 / 37020: objects 10101510 / 10101520 / 10101530, flags 105300 / 105301 / 105302, destinations 3700000 / 3701000 / 3702000 in m20_10). 105300 is Jeigh's (the Ashen Mist Heart, item 50910000, at the corpse by The Place Unbeknownst, bonfire 10675); Vammar is one of the other two.
   The large Giants stand in the west of m20_10 (x -90 to -195); the Forgotten Giants and the Giant Lord are in Jeigh's.
 

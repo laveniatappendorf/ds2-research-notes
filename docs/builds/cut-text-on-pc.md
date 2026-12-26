@@ -77,14 +77,15 @@ or item content:
 ## PC 1.02 -> 1.03 (16 June 2014)
 
 Only the exe and the regulation changed (manifests: the other 320 files are byte-identical). Regulation 1.05 -> 1.07:
-403 rows in 15 params (`..\..\DS2 Vanilla Patches\findings\regulation_pc102_to_pc103.tsv`): parry windows on 14
-weapons, player attack damage / durability (71 rows), 45 weapon attack motions, DEX scaling on 10 curves, defence
-stat curves (99 rows), HP of 2 enemies. All of these actually shipped on 2 June as regulation 1.06; 1.03 only added
+403 rows in 15 params (`..\..\DS2 Vanilla Patches\findings\regulation_pc102_to_pc103.tsv`): parry windows on 16
+weapon rows (Scimitar and Melu Scimitar among them; corrected from 14 on 26 Dec 2026, errata E-138), one value going 0 -> 1.0 on
+Blue Flame and 12 staffs (`status_effect_amount` in Scholar's layout, meaning not checked), player attack damage / durability (71 rows), 45 weapon attack motions, DEX scaling on 10 curves, defence
+stat curves (99 rows), HP of 2 enemies (776000: 1,840 -> 3,670, and 776002). All of these actually shipped on 2 June as regulation 1.06; 1.03 only added
 the exe and one event file ([earliest PC builds](early-pc-builds.md)).
 
-`regulation_compare.py` PS3-vs-PC output is still noise: vanilla PC params are little-endian with the old 12-byte row
-table and PS3-era layouts, but `paramdef.py` gives little-endian files PC Scholar's layouts.
-`regulation_ps3v103_to_pc102*.tsv` is therefore noise. Comparing decoded rows directly, limited to the 175 params
+`regulation_ps3v103_to_pc102*.tsv` is noise: vanilla PC params are little-endian with the old 12-byte row table and PS3-era
+layouts, and `regulation_compare.py` read them in the wrong byte order. That's fixed since 26 Dec 2026 for comparing one PC build with
+another. PS3 against PC still counts nearly every row as changed (37,860 rows), so don't use the tool for that. Comparing decoded rows directly, limited to the 175 params
 whose layout fits both platforms, does work; the [earliest PC builds](early-pc-builds.md) page uses that.
 
 ## Correction: which text changes are pre-launch PC edits
