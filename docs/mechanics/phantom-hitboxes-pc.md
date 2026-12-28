@@ -242,10 +242,10 @@ end of N-1" (what the step at N sees):
 
 - **All of this in one place:** [Late hits](late-hits-pc.md).
 - **There are two late reports, not one (code, 28 Dec 2026).** When a contact ends, `140bdd280` sends "still touching" and then "stopped touching" in the same update. The hit
-  manager (`1403b1870`) drops the report's type when it copies it (from `+0x10` on), before it builds any hit, so all three kinds, "started", "still" and "stopped", count as a touch. Either late report
-  is enough.
+  manager (`1403b1870`) drops the report's type when it copies it (from `+0x10` on), before it builds any hit, so all three kinds, "started", "still" and "stopped", count as a touch. By the code either late
+  report is enough. Only "stopped touching" was shown by itself (below).
 - **The hit list is the cause (live, 28 Dec 2026, L109 part E).** PC Scholar at about 60 fps, one attack (the Old Knight's move 13, 133001310), a standing player with i-frames held and dropped
-  by the tool. On the last frame the blade touched, the tool changed the hitbox's contact list and nothing else about the attack:
+  by the tool. On the last frame the blade touched, the tool changed the hitbox's contact list, or a setting on the hitbox that controls what gets reported:
 
   | Change | Hit on the next frame |
   |---|---|

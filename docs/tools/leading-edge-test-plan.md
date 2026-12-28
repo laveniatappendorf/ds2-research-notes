@@ -49,7 +49,7 @@ Builds on [phantom hitboxes](../mechanics/phantom-hitboxes-pc.md) (live test of 
    - Re-reads the frame counter after each write; a write that straddles a frame tick is flagged and not counted.
    - Writes go through pcmem (offline check + write log); restores on exit and stops on its own time limit. (The 6 Nov
      hard stop of `nodeath` skipped its clean-up.)
-   - The reader of +0x5F0 in the damage code isn't traced, and +0x608 moves with it (see [grab timing](../mechanics/grab-timing-pc.md)). If +0x5F0 alone doesn't protect
+   - The damage code reads +0x5F0 (`14016d8a0`, asked by `CanHitAffectTarget`; code, traced 28 Dec 2026), and +0x608 moves with it (see [grab timing](../mechanics/grab-timing-pc.md)). If +0x5F0 alone doesn't protect
      in a first standing check, write both.
 3. **`hitlog_analyse.py starts <log>`**. For every i-frame window, natural or forced, and every enemy hitbox that
    touches near s, list:
