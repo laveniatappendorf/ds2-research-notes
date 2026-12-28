@@ -170,7 +170,33 @@ n / early = events in the player file, then in the other 34 files.
 | Hyper armour (111900) | not found | not found | not found | not present, as far as our searches show |
 | Group 280000 (only 280100 found), ragdoll parts (270000), lock-on (2600) | on/off | 2 / 0 (280100 only) | 1,614 / 741, 32 / 6, 111 / 0 | same kind |
 | Cancel gates and counter window | animation network, not TimeAct | - | - | same test, see below |
-| Guard up, falls, stamina pause, buffs, grab timers | not read in the Network Test | - | - | not compared |
+| Stamina pause (`005cf060`, read 26 Dec 2026) | three timers, each lowered by the frame's game time and stopped at zero; the first lowers the regen block counter +0x350 when it ends | - | - | same kind (PC `1403337e0`) |
+| Falls (`0062f398`, partly read) | a timer raised by the frame's game time and compared with a limit | - | - | same kind |
+| Buffs (`00482d28`, `0047f0b8`, read 26 Dec 2026) | time left goes down by game time, ends at 0 or less | - | - | same kind (PC `140220670`); see below |
+| Guard up (`006255a8`, read 26 Dec 2026) | on/off, by animation network event 0x208; no timer | - | - | **different**: PC waits for a delay first, see below |
+| Grab timer (`003a1438`, read 26 Dec 2026) | starts at 10.0 and goes down by game time; the grab ends at 0 or less | - | - | same clock, different limit, see below |
+
+**Buffs** are counted down by the character's own time (code). `005a3c34` multiplies the time it is given by the number at +0x214,
+and by the speed at +0xE8 while +0xEC is above 0. That goes to every list of running effects through `00393b10`, `0047bdac` and
+`00482d28`. The bonus list that ring and buff amounts are read from takes it off the time left and ends the effect at 0 or less
+(`0048d890`, `0047f0b8`). There is no rounding to frames in that code. Only bonus kinds 3, 5, 7, 8, 11, 12, 21 and 22 are timed in that
+list. Not checked: who calls `005a3c34` (it's reached through a function table), which spell or item uses which kind, and
+whether retail scales its buff time by the character's speed in the same way.
+
+**Guard up** has no delay in the Network Test's code (code). Animation network event 0x208 adds 1 to S+0x344 when it starts and takes
+it off when it ends. The hit check (`00378368`) asks the action controller's slot +0xCC, which reads that counter directly:
+`0059dfc8` for characters in general, and `0063eb48` for the player, which also wants S+0x14 above 0. On PC the same event raises action state
++0x78, and `14030eb60` then adds up game time until it reaches the character param's float at +0x13C before it raises or lowers the
+guard flag +0x54C. That float is 0 for the player (the one ChrParam row), so the player's guard has no delay on PC either. It's 0.5 s on 961
+of the 976 EnemyParam rows, 0.2 on 10, 0.25 on 4 and 0 on one (PC Scholar regulation). Not checked: how the animation network samples event
+0x208, or whether the Network Test's EnemyParam has such a column that nothing reads.
+
+**Grabs** are kept in a list, as on PC (code). `003a0070` makes a record with 10.0 at +0xC. The update (`003a1438`) takes the frame's time off it and ends
+the grab for both characters when it's 0 or less, whatever stage the grab is at. The time is the value the character update gets. PC counts up
+instead, and its limit for a running grab is 30.0 s (`14015b340`). Not checked: whether anything else rewrites +0xC while a grab runs.
+
+*Why these were missed at first:* Ghidra marks the small getter `005a1900` as never returning, so the C it shows for any function that calls
+it stops there. The guard event handler `006255a8` wasn't disassembled at all. Read the raw code (`ppcdis.py`) past such a call.
 
 **Cancel gates and counter windows** are sampled by the same kind of code in both builds (`0012aa34` and `00129ec8`; PC
 `140601ce0`). A window counts if either end of the update lies within half its length of its centre. No rounding to frames is in
@@ -193,7 +219,9 @@ Network Test's hits to the counter (inferred).
   into the byte at +0xC8).
 - **Fits the logs:** both late hits (0.55 m and 1.43 m clear when they landed), and five near-misses where the touch ended
   earlier or the hitbox was gone.
-- **Inferred:** that this is the cause of those two hits. No test has isolated it.
+- **Live, 27 Dec 2026 (L109 run A1, PC Scholar, one attack):** with the i-frames ending right after the last touch, 10 of 10 hit; one game frame later, 0 of 10. The blade was at least
+  48 cm clear and its contact entry already gone, which fits this code and rules out Havok still holding the contact. The Old Knight with the ultra greatsword gave the same (run K1: 10 of 10, 0 of 10).
+- **Inferred:** that this is also the cause of the two old hits.
 
 This costs the defender. It doesn't give the lost frame back.
 

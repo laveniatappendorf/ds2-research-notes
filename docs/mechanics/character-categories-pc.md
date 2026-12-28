@@ -98,8 +98,10 @@ its five-member list whose kind counts as a phantom in the `0x1410c0050` table, 
 
 ### 2.3 Previews: `0x140355930` ("NetPreview_%06u")
 
-Category **13**, or **4** when the id is 100 or the EnemyParam row's +0x04 is 100 (`0x140355a69`). What these preview
-characters are for isn't traced (the exe also has `NetSvrPreviewChrManager`).
+Category **13**, or **4** when the id is 100 or the EnemyParam row's +0x04 is 100 (`0x140355a69`). **They're display ghosts** (26 Dec 2026, code):
+the two callers belong to `NetSvrCreateNetDisplayGhostJob` (`0x140276ce0`, a player, dressed from a stored 0xD0-byte
+appearance block) and `NetSvrCreateNpcDisplayGhostJob` (`0x140276f30`, an NPC, from its spawn row, with id 100). The
+likeliest use is the figure shown when you look at a summon sign. [guess: where the jobs are started wasn't read]
 
 ### 2.4 The whole table
 
@@ -135,7 +137,16 @@ Nothing here shows whether an invader reads the same.
 
 ## 3. What the table's columns look like now
 
-These readings come from lining the bytes up with the creators above. Only byte 3 (and the uses named) is read in code.
+These readings come from lining the bytes up with the creators above. **Update, 26 Dec 2026 [code]:** every function
+found naming the table was then read (a byte scan of the exe for the five addresses, about 95 functions).
+
+- **Byte 0** is tested for 2 wherever the code needs a `PlayerCtrl` (stats, for example). It's read, contrary to the
+  table below.
+- **Byte 1** is the role, as grouped below. Tests for 0 (you), 2 (ghost or preview), 3 (NPC) and 4-5 (ordinary, boss) are
+  all in use.
+- **Byte 2** marks characters that take part in the world: footstep effects, wind, fall damage, item events and being
+  hit.
+- **Byte 4** has one reader, `1400660f0`: whether a character can have a floating health bar (`FeSceneEnemyHpGuage`).
 
 | byte | values | reading | basis |
 |---|---|---|---|
@@ -163,7 +174,17 @@ behind those stores was never checked. It isn't the character:
 - The other two "1 or 2" writes found by the same scan reach the same field: `0x14030ec70` (from status +0x4B8 bit 28)
   and `0x14031b722` (2 bits of a record it's handed, not followed).
 
-What that 1 / 2 means for death handling isn't traced. It assumes the track's +0x18 is the character, which is how the
+**What the 1 / 2 picks (26 Dec 2026, code):** which of two death rows the character uses. `0x14013d880` passes the value
+to `0x140164630`, which returns EnemyParam **+0x40** for 1 and **+0x44** for 2, and looks that id up in `DeadTypeParam` (param
+holder slot +0x6B0, index 58 in the exe's name table). That row holds the death's timings, its effect and the bullet it fires.
+- Only 16 of 976 rows have different ids in the two fields. Nine are Undead Citizens whose second id is 40000, dev name
+  エネミー：自爆, "enemy: self-destruct". One is a statue knight with 150000, スタチューナイト首切断, "statue knight,
+  beheaded". So TimeAct event 240000 lets an animation choose the special death.
+- A player's row comes from elsewhere (+0x20 of the record `Chr_LookupSlotObject` returns), so 1 / 2 changes nothing there.
+  If the id is 100010, the kind of death is added as 100 x kind.
+- The community definition names +0x40 `logic_com_id`. In the exe it's a death row: errata E-155.
+
+It assumes the track's +0x18 is the character, which is how the
 same `+0xE0` → vtable +0x70 chain is used at `0x14031b703`.
 
 Errata E-055.

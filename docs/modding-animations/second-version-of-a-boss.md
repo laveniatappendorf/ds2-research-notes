@@ -103,4 +103,4 @@ list and the boss rush always get the original. [live L96] How the menus work: [
 
 - **Several copies in one install.** A build with three (Looking Glass Knight, Sir Alonne, the Lost Sinner) passes these checks and worked in a first run [live L98]. Each fight hasn't been reported on separately yet.
 - **Second phases.** Fume Knight has a separate enemy row for his second phase. We haven't copied it.
-- **A fixed list in the exe.** Nine characters (1270, 1380, 3071, 6031, 6660, 6750, 6880, 7005, 7420) are on a list that sets one number. A copy of one of them isn't on it. We saw nothing odd with Fume Knight's copy (6750). [code]
+- **A fixed list in the exe.** Nine animation ids (1270, 1380, 3071, 6031, 6660, 6750, 6880, 7005, 7420) are on a list that sets which weapon stance the animations start in. It's set again every frame, so only the first frame should differ. A copy of one of them isn't on it. We saw nothing odd with Fume Knight's copy (6750). [code]

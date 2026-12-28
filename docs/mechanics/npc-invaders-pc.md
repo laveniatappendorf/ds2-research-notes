@@ -42,7 +42,8 @@ Rockshield Baldyr, Quicksword Rachel, Maldron the Assassin, Castaway Witch Donna
   **【ジェネレータ】NPC霊体生成** ("create NPC spirit from generator"). Its argument is a generator id, usually passed
   through a compiler sub-machine. 1:131742 removes the spirit (see [Removing enemies](../modding-world/removing-enemies.md#invaders-and-whole-script-groups)). The same command makes summon signs and invaders.
 - **Kind**: set by the generator. `GeneratorParam_<map>` field **[Unk84](../modding-world/generatorparam-fields.md#unk84)** (SmithBox name, undocumented): 1 = white summon
-  sign, 3 = small white (shade) sign, 2 = dark spirit, 0 = Edde's Dragon Shrine spirit only. EnemyParam
+  sign, 3 = small white (shade) sign, 2 = dark spirit. Edde's Dragon Shrine row (608) has 0, and with 0 the spawn command does nothing
+  (`140412aa0`, read 27 December 2026). Its appear condition is "always", so by the code Edde comes in like any placed enemy. EnemyParam
   `chr_phantom_param_id` is not the switch: Navlaan's and Melinda's invader rows have colour 0.
 - **Cross-check**: the developers' event names in the `.edd` say 白ファントムサイン表示 / 白霊 / 小白霊 for signs and
   黒ファントム出現 / 黒霊 / 闇霊 / 放浪者 for invaders. They agree with Unk84 on all 157 spawn calls (119 generators)

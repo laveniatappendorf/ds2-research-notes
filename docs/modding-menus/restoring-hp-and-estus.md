@@ -27,7 +27,11 @@ An event script (the `.esd` files that hold event and talk logic) starts an effe
 | `1:130333(chr, effect, 19, 4)` / `1:130335(chr, effect)` | 【ステータス】指定の敵の特殊効果を発動 / 解除 | the same two for a chosen enemy | seen in the original scripts, not tested by us |
 | `1:140182` | 【グループ条件：キャラ】プレイヤーの特殊効果判定 | group condition: does the player have an effect | seen in the original scripts, not tested |
 
-The original scripts use the player form (`1:130334`) three times, always with `19, 4` after the effect id [data]. We copied the two constants. What they select is not decoded.
+The original scripts use the player form (`1:130334`) three times, always with `19, 4` after the effect id [data].
+
+**What `19, 4` means.** The two numbers are looked up in two short tables (`0x1410EFD48`, `0x1410EFD68`) and become the effect's **slot** and its **mode** (`140471570`). 19 gives slot 0, the general slot. 4 gives mode 2: a new one takes the place of the same effect if it's still running. The game starts the bonfire rest's effect with the same two values (`1402027b0`), so `19, 4` is the right choice for a one-off refill. The enemy form also uses `10, 4`, four times: that is slot 31, where anything already in that slot is replaced, whatever its id. [code, 27 Dec 2026; not tried with other values]
+
+**Enemy effects on the player.** `1:130334` doesn't check the effect id itself, but a player refuses every effect from 90,000,000 to 99,999,999 except eight: 95000010, 96030010, 96080010, 96270000, 96720010, 96720020, 96740000 and 96780100 (`14022fb20`, `1402289e0`). [code]
 
 | Original use | Effect |
 |---|---|
@@ -41,7 +45,7 @@ All five effects below were triggered from a script in the live tests. "Contents
 
 | Effect (file) | What it is | Contents (command ids) | What the tests showed |
 |---|---|---|---|
-| **110000010** (`SpEffectWideUse`) | the bonfire rest's recovery [inference, see below] | `100050:1` set HP to 100 %; `100060:0` spell uses to 100 %; `100070:0` cure status states (12 entries); `100110:2` repair; `100090:8` unknown; seven `1000:1` stat entries (stats 0 to 6, 3 s, x100), meaning unread. **No `100050:2`.** | HP full to the current cap, **Estus refilled** [live B56.2, B57.5]. Cap not lifted [live B57]. |
+| **110000010** (`SpEffectWideUse`) | the bonfire rest's recovery [inference, see below] | `100050:1` set HP to 100 %; `100060:0` spell uses to 100 %; `100070:0` cure status states (12 entries); `100110:2` repair; `100090:8` refill Estus [code]; seven `1000:1` stat entries (stats 0 to 6, 3 s, x100), meaning unread. **No `100050:2`.** | HP full to the current cap, **Estus refilled** [live B56.2, B57.5]. Cap not lifted [live B57]. |
 | **100000020** (`SpEffectWideUse`) | run after character creation | `100050:1`; `100060:0` (twice); `100110:2`; `100070:0` (13 entries); `100050:2` with argument 0 | HP, spell uses, durability, hollowing gone. **Estus not refilled** [live B56.1]. |
 | **60410000** (`SpEffectActiveItem`) | Repair Powder | three `1000:9` repair entries | durability up [live B56.3] |
 | **100000010** (`SpEffectWideUse`) | Shrine of Amana, return to human | two `100040:1`; `100050:2` with argument 1 | the player turns human again, with a "humanity restored" notice [live B21] |
@@ -56,7 +60,7 @@ What each effect restores, as measured:
 | 60410000 | no | no | no | yes [live B56.3] | not recorded |
 | 100000010 | no `100050:1` in it [data] | not measured | not in it [data] | not in it [data] | "human again" [live B21]; cap not logged |
 
-**Why we call 110000010 "the rest's effect".** The exe applies it from one small function, `FUN_1402027b0` (RVA `+0x2027b0`), which loads the id as the immediate `0x68e778a` [code]. A byte scan for direct calls finds three call sites: `0x14017f6df`, `0x1402b8f34` and `0x1404199be` [code, 17 Nov]. The first lies in the bonfire manager's code, near the functions that read and write the bonfire list (`FUN_14017daa0`, `FUN_14017ec50`) [code]. An earlier Ghidra note gave `0x14017f639` for that call. The two addresses are 0xA6 apart and we have not reconciled them. A real rest also behaves the same way: with both options off, a refill in B57 took HP to the current cap (2274, not the full 2394), refilled Estus and repaired the Rapier (log 15:59:43; we take it to be a bonfire rest because both options were off). So the call site and the behaviour both point at the rest [inference]. We never saw the rest call the effect.
+**Why we call 110000010 "the rest's effect".** The exe applies it from one small function, `FUN_1402027b0` (RVA `+0x2027b0`), which loads the id as the immediate `0x68e778a` [code]. A byte scan for direct calls finds three call sites: `0x14017f6df`, `0x1402b8f34` and `0x1404199be` [code, 17 Nov]. A fourth place, `0x1402b3a79`, jumps to it [code, 27 Dec]. The first lies in the bonfire manager's code, near the functions that read and write the bonfire list (`FUN_14017daa0`, `FUN_14017ec50`) [code]. An earlier Ghidra note gave `0x14017f639` for that call. The two addresses are 0xA6 apart and we have not reconciled them. A real rest also behaves the same way: with both options off, a refill in B57 took HP to the current cap (2274, not the full 2394), refilled Estus and repaired the Rapier (log 15:59:43; we take it to be a bonfire rest because both options were off). So the call site and the behaviour both point at the rest [inference]. We never saw the rest call the effect.
 
 ### Where the Estus count lives
 
@@ -93,7 +97,11 @@ The project's own notes give 1.3 to 2.0 s over all runs. These five samples sit 
 
 ### The hollow cap
 
-At every load the HP cap reads the full maximum for the first few tenths of a second. About 0.4 s after the player appears it drops to the value the save holds, and HP is clamped to it [live B57 logs; this is the game's own load step, it also happens with both options off]. In B57 (max HP 2394) the cap read 2274, 2154, 2035 and 1915 after successive deaths: 5 % of max HP per death [live B57 logs]. The refill then **fills to the cap and leaves the cap alone**: HP 1596 went to 2154 with the cap at 2154 [live B57]. A rest does the same (above). Only effects that hold the `100050:2` command lift the cap [live B56.1 for 100000020].
+At every load the HP cap reads the full maximum for the first few tenths of a second. About 0.4 s after the player appears it drops to the value the save holds, and HP is clamped to it [live B57 logs; this is the game's own load step, it also happens with both options off]. In B57 (max HP 2393; the cap, which rounds up, reads 2394 when not hollow) the cap read 2274, 2154, 2035 and 1915 after successive deaths: 5 % of max HP per death [live B57 logs]. The refill then **fills to the cap and leaves the cap alone**: HP 1596 went to 2154 with the cap at 2154 [live B57]. A rest does the same (above). Only effects that hold the `100050:2` command lift the cap [live B56.1 for 100000020].
+
+**What `100050:2` does** [code, 27 Dec 2026]: it leaves a request on the character, which a later step picks up. That step sets the hollowing level to 0 and works the cap out again (`140203d50`). Its argument only decides about the notice: with 0 nothing is shown, with anything else notice number 5 is sent to the screen (`1405012e0`). That fits the "humanity restored" notice seen with 100000010, whose argument is 1. So both forms make the player human, and only the second says so.
+
+**What refills Estus:** `100090:8`. It leaves a request in the same way, and the step that picks it up sets the flask's charges to the full number for its level (`1401b3280`, `1401ae360`). 110000010 has it and 100000020 doesn't, which matches the tests. [code]
 
 Two consequences:
 
@@ -210,12 +218,11 @@ For the exe check on 130311 to 130314: the B56 probe read the handler `FUN_14046
 
 ## Open questions
 
-- **`19, 4`.** What the two trailing arguments of `1:130334` and `1:130333` select. We copied them from the original scripts.
+
 - **`1:130336` (cancel).** Never exercised. The enemy form is `130335(chr, effect)`, so `130336(effect)` is a guess. The one test (B56 step 4) had nothing to cancel.
-- **Which effect command lifts the cap?** 100000020 holds `100050:2` with argument 0 and lifted it. 100000010 holds the same command with argument 1 and made the player human. What each argument does is not settled.
-- **Does 110000010 repair, and does it repair armour?** It holds `100110:2`, which repaired weapons in 100000020. In B57 every run with Restore on also had Repair on, so Restore alone was never isolated. Our durability readers track weapons and shields only; armour was never read.
-- **Does 110000010 refill spell uses?** It holds the same spell command as 100000020. No B57 step watched it.
-- **A lasting effect.** Does an effect with a real duration, started by a script, survive a map load? Needed for any handicap. It needs an EMEVD writer [untested].
+- **Does 110000010 repair armour and rings too, and does it leave broken gear alone?** By the code, `100110:2` (`140230d70`) sets every weapon, armour piece and ring the player owns back to full durability, but only if its durability is above 0. So broken gear should stay broken. Two things to check in the game: the list of item types it goes through is filled in when the game starts, so we couldn't read it from the file, and in B57 every run with Restore on also had Repair on. Our durability readers track weapons and shields only. [code; untested]
+- **Does 110000010 refill spell uses?** It holds the same spell command as 100000020, which did [live B56.1]. No B57 step watched it.
+- **A lasting effect.** By the code (27 Dec 2026), an effect with a real duration carries on after a quit and continue, with the time it had left, but any warp or death ends it: bonfire travel, a script warp and the respawn all count. Walking into the next map keeps it. So a handicap for the arena has to be started again after each arrival. It may still need an EMEVD writer. [code; untested]
 - **The shortest delay.** How early the effect can fire after a load (instead of IN_MAP + 1 s) [untested].
 - **Running twice.** Whether two firings close together (two quick arrivals) stack or are harmless [untested].
 - **A rush past the fourth fight.** B57 stopped there. A full shuffled rush with Restore on is still open.

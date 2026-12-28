@@ -97,9 +97,10 @@ lightning and dark have no live case; the code path is the same.
 
 ## Not checkable from the data
 
-- [Critical tick counts at 60 FPS](community-claims-2026-11-02.md#6-ripostes-deal-more-damage-at-60-fps-than-at-30-fps-plausible-data-fits-the-explanation) (TAE damage events plus frame timing): needs a live test.
-- Power Stance swing multiplier 0.9, the infusion match bonus (MatchBns, "Bandit Knife only 3"), and child bullets
-  taking atkAR from their parent (the data fits: Lightning Spear AOE rows carry 0).
+- [Critical tick counts at 60 FPS](community-claims-2026-11-02.md#6-ripostes-deal-more-damage-at-60-fps-than-at-30-fps-true-by-the-code-not-measured-live) (TAE damage events plus frame timing): answered from the code on 26 Dec 2026; a live count is still wanted.
+- Power Stance swing multiplier 0.9, and the infusion match bonus (MatchBns, "Bandit Knife only 3").
+- Child bullets taking atkAR from their parent: not in the data, but **confirmed in PC Scholar's code** on 26 Dec 2026 (`0x140445ec0`). A player's
+  child bullet copies its parent's attack values and ignores its own row's base damage. Not tested in the game.
 - The PvP elemental formula (divide by 1000, players' innate 10 %), and the PvP critical cuts (backstab 0.8, guard
   break 0.9, "older versions have none"): no such values in DamageAdjustParam; they may live in code or other params.
   (PlayerCommonParam has PvP backstab and riposte multipliers: see

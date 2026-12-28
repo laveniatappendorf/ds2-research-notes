@@ -95,7 +95,7 @@ way; the differences come from where each parry animation's window sits.
 - **The cache may go stale.** The shortfall is cached per slot by `FUN_14034a980`, called from five places
   (`14008c700`, `14008e350`, `1400975b0`, `14037d1f0`, `14037d380`; what triggers each wasn't read). If a stat edit
   doesn't rerun it, the old shortfall stays. That could be why L02's 19 Nov run saw the same cut at 1 and 10 points
-  short; whether the attack-power cut (row 0) reads this cache wasn't traced.
+  short: the attack-power cut (row 0) does read this cache (code, 26 Dec 2026, `sl1-naked-damage.md`).
 - Row 9 (ガードアニメ速度 構え部, raising guard slower) wasn't looked for in code.
 
 ## What would settle it

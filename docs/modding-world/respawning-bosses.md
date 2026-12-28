@@ -86,10 +86,15 @@ words:
 A generator **may spawn** if any of these is true:
 
 1. its limit byte at generator +0x8D is 0 (no limit);
-2. bit 0 or bit 1 of the byte at `[[generator+0x68]+0x76]` is set (what that object is has not been identified);
+2. bit 0 or bit 1 of the byte at `[[generator+0x68]+0x76]` is set. That object is the generator's **spawn record** (what the
+   game remembers about the enemy it placed), and those two bits say the enemy is marked dead (`14040fdb0`). The same step
+   turns on the kill flag and adds 1 to the kill count. So this lets a dead enemy's record through; it isn't a way round
+   the limit, because the check for the next spawn (`1404120e0`) counts a marked enemy as one more kill; [code]
 3. its kill count is below its limit;
 4. it is exempt: bit 7 of its param row's byte +0x48 (community name `Unk48_7`) is set **and** bit 0x10 of
-   `EnemyGeneratorManager` +0x305 is set. That manager byte was 0x26 in every probe, so the switch is off. [live B8]
+   `EnemyGeneratorManager` +0x305 is set. That bit is on while the player whose world it is belongs to the **Company of
+   Champions** (covenant 8): the manager's update `140417810` sets it from `14041e9c0`, and re-checks the generators when
+   it changes. [code] The byte was 0x26 in every probe, so the bit was off in those runs. [live B8]
 
 Otherwise the spawn is refused. The check's inputs are the generator's map id (`[[generator+0x50]+0x2C]`), its id (u16
 at +0x88) and its param row pointer (+0x58). [code]
@@ -99,10 +104,12 @@ Forest: `SpawnLimit` 0 gives **1** on the boss generators 857 and 853 and **12**
 the probe (3150 and 2810 among them); `SpawnLimit` 1 (generator 8100) gives 1; `SpawnLimit` 255 (the summon row 527)
 gives **0 = no limit**. [live B8] The code that sets +0x8D is `FUN_140412e70` (RVA `+0x412e70`), run when the
 generator is built: it takes `SpawnLimit` in NG and `SpawnLimitGameClear` from NG+ on, turns 255 into 0 (no limit), and
-for a 0 byte takes a default from another param row found by the enemy's id, which is where the 1-or-12 comes from
+for a 0 byte takes a default from the enemy's own **EnemyParam** row, byte +0x25, which is where the 1-or-12 comes from.
+Of the 976 rows, 488 hold 12, 404 hold 1, 83 hold 0 (no limit) and one (674000) holds 3
 [code; details and the NG+ rule on [NG+ differences](ng-plus-differences.md)]. So with the default, a boss spawns once
 ever and an ordinary spawner stops after 12 deaths [inference from the limit]. Whatever brings bosses back in the vanilla game (a
-new game cycle, a Bonfire Ascetic) must reset these counts [inference].
+new game cycle, a Bonfire Ascetic) resets these counts: a new cycle wipes them all (`1401f6e50`), and an Ascetic sets
+them to 0 for the generators tied to its bonfire (`1404129f0`) [code].
 
 ### GeneratorParam fields that matter here
 
@@ -295,18 +302,21 @@ number is the `bonfire_lit_flag` of Cardinal Tower, Soldiers' Rest and Crestfall
 the Place Unbeknownst has 100972, the Giant Lord's). The values equal each area's `BossBattleParam`
 `map_clear_global_event_flag`. [data] It is read by Majula's world-map flames, the Herald's boss counter, and by NPC
 generators (for example Melentia's move to Majula). [data] So the mod **never clears it**: a data-route win sets it
-and it stays. It is not the lit state of the bonfire: the travel menu follows the bonfire array's level byte alone.
+and it stays. It is not the lit state of the bonfire: the travel menu follows the bonfire array's level byte.
 [live B22] See [Bonfire lit state](bonfire-lit-state.md).
 
 (Our first data-route notes said never to clear 100971 because clearing it would drop the travel entry. That was a
-precaution. Later tests showed the travel menu follows the level byte alone [live B22], so that reason does not hold;
+precaution. Later tests showed the travel menu follows the level byte, not this flag [live B22], so that reason does not hold;
 the rule survives for the world-state reason. The trainer route clears the flag anyway and we noted no ill effect.
 [live A2])
 
 The **Bonfire Ascetic**: burning one at the Last Giant's arena bonfire raised his max HP from 2,530 to 5,313, the same
 as setting the bonfire's level byte from 1 to 2. [live B56] [live A10] Whether it also re-arms a killed boss was not
-tested, because the data mod re-arms him anyway. We think an Ascetic clears that shared map-clear flag and resets the
-area's kill counts; neither was observed. [inference]
+tested, because the data mod re-arms him anyway. By the code (`14017ffa0`) it does re-arm the bosses of its bonfire: it
+sets the bonfire's boss variables to the new cycle, which makes those bosses count as not beaten, and sets the kill counts
+of the generators tied to that bonfire (`GeneratorParam` +0x4A) back to 0. Then an event turns off the flags on the
+bonfire's own list in `EventFlagListParam`. The map-clear flag 100971 isn't on any of those lists, so an Ascetic leaves
+it on; an earlier version of this page guessed the opposite. [code and data, 27 Dec 2026; not tried in the game]
 
 ### Data route (recommended)
 
@@ -421,13 +431,10 @@ All in `tools/`:
 
 ## Open questions
 
-- **Do the counts survive a quit to the title and a reload of the save?** We saw them survive map reloads inside a
-  session only. [untested]
-- Which param holds the 1-or-12 default that `FUN_140412e70` reads for a 0 byte? (The code that fills +0x8D, and which
-  of `SpawnLimit` / `SpawnLimitGameClear` applies at which cycle, are now read: see
-  [NG+ differences](ng-plus-differences.md).) [code, partly]
-- What is the object at `[generator+0x68]` whose byte +0x76 bypasses the limit? [untested]
-- Does a Bonfire Ascetic re-arm a killed boss, and through which flag? [untested]
+- **Do the counts survive a quit to the title and a reload of the save?** By the code they do: the counts are part of the
+  save (`1402e4210` writes them, `1401f6460` reads them back). In the game we've only seen them survive map reloads inside
+  a session. [code; untested]
+- Does a Bonfire Ascetic bring a killed boss back in the game, as the code says? [untested]
 - Does clearing 100971 with the bonfire at level 1 drop anything? The planned check (B22, step 7) has no recorded
   result. [untested]
 - The fog after a win, arena by arena, and after leaving the kill flag on. [untested]

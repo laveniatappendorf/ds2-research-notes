@@ -45,8 +45,16 @@ group 2147483634 in `talk_m10_04`, another id in some other talk scripts):
 (【FE】NPCウィンドウの結果取得, "get the NPC window's result") and returns a small number, which the calling state
 tests as `B9`. All 72 library calls in the 19 talk scripts that have the library use `0` and `220`, with two
 exceptions: `x` is 5 in Shalquoir's call, and the `220` is -1 in the three calls for the Victor's Stone and the Altar
-of Sunlight [data]. What `x` and `220` do is not known. The calling state is a menu state: it opens the window and
-branches on `B9`.
+of Sunlight [data]. The calling state is a menu state: it opens the window and branches on `B9`.
+
+The four arguments of `1:130461`, in the order the game reads them (read on 27 December 2026) [code]:
+
+| Argument | Value here | Meaning |
+|---|---|---|
+| 1 | `x` | how far the player can be from the NPC while the window is open. 0 uses the default, 5.0 (`EventCommonParamFloat` 7), so Shalquoir's 5 is the same as leaving it at 0 |
+| 2 | 0 | an event camera to start; 0 for none |
+| 3 | 220 | the point on the NPC the distance is measured from, also used by the camera. -1 is what the code uses when the argument is missing |
+| 4 | the row | `NpcEventParam` row |
 
 The row (`NpcEventParam`, 48 bytes, 73 rows). Shop fields are on [Vendor stock](vendor-shops.md).
 
@@ -57,7 +65,7 @@ The row (`NpcEventParam`, 48 bytes, 73 rows). Shop fields are on [Vendor stock](
 | `displayItemTextId` | +16 | an item id, set on 7 rows: the six with an Offer or Give bit and a second row of the Give NPC (Human Effigy there). Probably fills the `%s` [inference] |
 | `Unk06` | +24 | the gesture item (53xxxxxx) a "Learn gesture" entry teaches: set on 13 of the 14 rows with that bit [data] |
 | `npcMenu_NameID` | +28 (u16) | the NPC; also the window title in `npcmenu.fmg` |
-| `Unk08`, `Unk09` | +31, +32 | set only on 14 rows (`Unk08` 1, 8 or 100; `Unk09` 200-227, one per NPC), all of them the game's own shop NPCs. Other buy rows leave them 0 and their shops work [data; live B28]. Meaning unknown |
+| `Unk08`, `Unk09` | +31, +32 | set only on 14 rows (`Unk08` 1, 8 or 100; `Unk09` 200-227, one per NPC), all of them the game's own shop NPCs. Other buy rows leave them 0 and their shops work [data; live B28]. `Unk09` is a script variable that goes up when the player does business, and `Unk08` is what it counts: 1 the souls spent on entries that cost only souls, 8 the number of purchases that also cost an item (`material_id`), 100 the souls spent on smithing (`140104010`, `1400afd70`) [code]. The NPC's talk script uses it for gifts and new stock |
 | `Unk13`, `Unk14` | +36, +40 | first and last `PluralSelectMenuParam` row of the ladder prices; Gilligan's four rows only (10, 12) [data] |
 
 ### The entries
@@ -429,13 +437,13 @@ More notes:
 - **Does clearing `Unk03` bit 1 remove Talk?** One row, one look. If it does, B43's script patch is not needed.
 - **What does a menu do when its row offers a script-handled entry the script has no branch for?** The mod always added
   the bit and the branch together. [untested]
-- **What do `x` (5 for Shalquoir) and the `220` / -1 in the `130461` call do?** Unknown.
+
 - **Is it the 0.1 s wait or the menu route that made Reallocate work?** Both changed at once between B30 and B31.
 - **Does the respec screen open with no Soul Vessel, and is a Vessel used up?** The text says it consumes one.
   [untested]
 - **Does Melentia appear without 100971?** Isolate with a fresh character, 102521 on, 100971 off.
 - **Do the first-meeting intros really stay quiet?** The retest steps were not logged. Watch Saulden on a new character.
-- **What do `Unk08` and `Unk09` do?** They sit on the 14 rows with their own shop screen; other buy rows work at 0.
+- **What `Unk08` and `Unk09` do** is answered: they count the player's spending with that NPC (see the table above) [code]. Other buy rows work at 0.
 - **What are the other readers of the `a` flags?** One DLC NPC-phantom library reads Carhillion's. Does an NPC with a
   hostile `a` flag stop appearing as a summon? [untested]
 - **Which entry does `Unk01` 64 (Covenants) open, and does it need a branch?** Only Shalquoir's row has it.

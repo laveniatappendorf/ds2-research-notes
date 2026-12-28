@@ -76,8 +76,12 @@ FromSoftware / Bandai Namco page was found (the Japanese fan pages cite the offi
   event (22 July) began after that. An earlier version of this line paired PS3 1.08 with PC 1.04; that pairing was
   wrong (PS3 1.08 goes with PC 1.06, see `Research\DS2 Vanilla PC\BUILDS.md`).
 
-Still not established from data: how the chest switches between its Soul Vessel lot and the server-event lot
-10045500 (whose shipped default is a Torch).
+**How the chest switches (26 Dec 2026, PC Scholar 1.0.3.0, code and map file):** there are two chests on the same spot,
+`o04_0230_0000` (lot 10045600, the Soul Vessel) and `o04_0230_0001` (lot 10045500, the server-event lot, whose shipped
+default is a Torch). The one row of `OnlineEventParam` holds an event number at +2. While it's 0, as shipped, the ordinary
+chest is there. When it isn't, and the game is online, the server chest takes its place. It pays out if the number is
+higher than the one saved for that chest, so once per event and character in a playthrough. Not tried in the game, and
+the original game's code wasn't checked for this.
 
 Sources: darksouls2.wiki.gg/wiki/Weapon_Reskins; darksouls2.wikidot.com/weapon-reskins and /majula-mansion;
 darksouls2.wiki.fextralife.com/Events; Steam DS2 discussions 35219681524692938 (31 July 2014) and 38596747648310706

@@ -12,8 +12,10 @@
   game's own scripts the second argument is 1 in all 74 uses. The game shows its normal "item received" pop-up, one per
   call. For an item with no suitable lot, re-item a lot that nothing refers to: change `item_lot_0` and `amount_lot_0`
   and leave the rest of the row alone. [live B20d, B20e, B24, B26, B43, B47; data]
-- **The lot's amount counts in full, even above the item's `max_held_count`.** A Torch lot of 99 gave "Torch x99" in one
-  pop-up; so did 99 Human Effigies. [live B20e, B20d]
+- **A lot that would take you over the item's limit is refused whole.** Nothing is given and no pop-up shows. For ordinary goods
+  the limit is `max_held_count`, counting the bag and the box together. So the setup's 99 Human Effigies only arrive if the
+  character has none; in test B20d it had 0. [code; the refusal hasn't been tried in the game] Torches are the exception: they're burn time, and a lot of 99
+  gave "Torch x99" in one pop-up. [live B20e]
 - **The Torch is not a bag item.** It is pooled burn time: about 5 minutes per Torch, 99 of them took the item menu's
   remaining time from 10 minutes to 8 h 30 min. The bag never holds a Torch after a pick-up. [live B20d, B20e]
 - **The main trap: a give that the game refuses is silent, and the game's item-dialog library never times out.** A key
@@ -52,7 +54,7 @@ unmodified game. [data, recount 17 Nov]
 | `1:131401(item, count)` | 【アイテム】アイテム消費 | item: consume item | 46 uses. The reverse of giving. We never used it |
 | `f131401(item, 1, 1, 0)` | 【アイテム】アイテム所持数取得 | item: get number held | Count in the bag. The Things Betwixt respec checks for a Soul Vessel with it |
 | `1:132241()` | 【その他】セーブ実行 | execute save | Saves at once. The setup calls it after the last item |
-| `1:132211(n)` | 【その他】ソウル値加算 | add to the soul value | Souls. Vanilla only uses it with a negative number (paying at a grave: 23 uses). Giving souls with a positive value is [untested] |
+| `1:132211(n)` | 【その他】ソウル値加算 | add to the soul value | Souls. Vanilla only uses it with a negative number (paying at a grave: 23 uses). By the code a positive number gives souls [code]; not tried |
 
 #### The first argument is a lot
 
@@ -77,14 +79,14 @@ Lot fields (paramdef names), 124-byte rows [data]:
 |---|---|
 | `item_lot_0` .. `item_lot_9` (s32) | the items; 0, -1 and 10 mark an empty slot in the rows we read |
 | `amount_lot_0` .. `amount_lot_9` (u8) | the count of each; the amount of lot 60019000 is 6 Smelter Wedges |
-| `chance_lot_0` .. `chance_lot_9` (f32) | 100.0 on the Ancient Dragon's and the Aged Feather's lots, 1.0 on the other lots we use. Both gave the item every time. Read as a weight among the slots, not a percentage [inference] |
-| `lots_dropped_num` (u8) | 1 on 1,427 of 1,432 rows; 2, 3 and 7 on the other five. The Forgotten Key lot has 2 and holds two items. Probably how many slots are picked [inference] |
-| `infinite_lot_n` (u8) | 1 on the used slots of every lot we use, including the unused rows we re-itemed. Meaning untested |
+| `chance_lot_0` .. `chance_lot_9` (f32) | 100.0 on the Ancient Dragon's and the Aged Feather's lots, 1.0 on the other lots we use. Both gave the item every time. In a row of mode 3 (byte +0x00) it isn't read at all: every slot is given. 1,412 of the 1,432 rows are mode 3, and so are all the lots we use [code] [data] |
+| `lots_dropped_num` (u8) | 1 on 1,427 of 1,432 rows; 2, 3 and 7 on the other five. The Forgotten Key lot has 2 and holds two items. Not read in mode 3. In mode 0 it sets how many rolls are made [code] |
+| `infinite_lot_n` (u8) | 1 on the used slots of every lot we use, including the unused rows we re-itemed. 0 = the slot drops once only, for enemies and other givers that keep a record. A script's give keeps none, so it makes no difference here [code] |
 | `reinforcement_lot_n`, `infusion_lot_n` | upgrade and infusion of a weapon in the lot. Not used |
 
 **Use lots with one item.** 1,118 of the 1,432 `_Other` rows have exactly one item. The project's build refuses a lot
 that gives anything but the one wanted item, or one whose amount does not divide the count asked for. [code,
-`arenasetup.awards`] A lot with several slots and `lots_dropped_num` 1 is probably a weighted random pick [inference];
+`arenasetup.awards`] A mode 3 lot with several slots gives them all (8 at most) with one pop-up call [code];
 we only used single-slot lots.
 
 #### Finding or making a lot
@@ -136,7 +138,7 @@ got_k    -> next    if f130412() != 1           (the pop-up closed)
 state. Items arrive about one per second: Flame Butterfly 8 to 13 to 18, Soul of a Giant 6 to 11. [live B20d]
 
 The final state sets the setup flag and the edition flags, then `1:132241()` and an OK window. **The flags are set last**,
-so quitting in the middle gives the items again next time. A repeat is harmless: stacks stop at their limit and a held
+so quitting in the middle gives the items again next time. A repeat is harmless: a stack that would go over its limit is refused, and a held
 key item is refused. [code; findings, 5 Nov]
 
 #### What a refused give looks like
@@ -157,10 +159,11 @@ key item is refused. [code; findings, 5 Nov]
 - The item's description says to find new torches to extend the period. `ItemParam` has `max_held_count` 1, category 8
   (goods), item type id 1300, no weapon link. [data; live B20e]
 - B20e set lot 99995007 to Torch x99. The pop-up read "Torch x99" and the remaining torch time went from **10 min to
-  8 h 30 min**, about 5 minutes per Torch, with no cap met. So the lot's amount counts in full above `max_held_count`, and
+  8 h 30 min**, about 5 minutes per Torch, with no cap met. So for Torches the lot's amount counts in full above `max_held_count`, and
   the Torch is pooled time, not a held item. [live B20e]
 - Why it matters: the Lost Sinner's sconces need a lit Torch. A butterfly and a Torch lit them. [live B15]
-- Burn time is a number you can see in the item menu. We do not know its cap or the exact seconds per Torch [untested].
+- Burn time is a number you can see in the item menu. Each Torch adds 300 seconds, up to 359,999 (a second short of 100 hours). Both
+  numbers are in `PlayerCommonParam` (+0xC8, +0xCA and +0xCC). [code] [data]
 
 #### What the arena setup gives
 
@@ -269,7 +272,14 @@ Checked live on 4 Nov: a read of the bag gave 29 items, then 41 once the second 
 | bag +0xF0 | list 1: **3,840 slots x 16 bytes**. Weapons, armour, rings, ammo, goods, spells |
 | bag +0xF0F4 | list 2: **256 slots x 16 bytes**. Key items and gestures |
 
-The first list ends at +0xF0F0, so the second begins 4 bytes later. What is in those 4 bytes is not known.
+The first list ends at +0xF0F0, so the second begins 4 bytes later. Three of those 4 bytes are single numbers [code; not tried in the game]:
+
+| Offset | What it is | Set by |
+|---|---|---|
+| +0xF0F0 | which of the ten belt slots is selected, 0xFF for none | `1401b27c0` |
+| +0xF0F1 | which attuned spell is selected, 0xFF for none | `1401b2870` |
+| +0xF0F2 | the character's attunement slots, without bonuses from equipment, at most 14 | `1401b42f0` |
+| +0xF0F3 | no use found in the bag code (`1401a5000` to `1401b6000`) | |
 
 A slot:
 
@@ -289,8 +299,8 @@ Weapons, armour and rings take one slot each. [live 4 Nov: Estoc 45.0 and Faraam
   slots), after the 8 starting gestures, the Soldier Key, the Eye of the Priestess and Lenigrast's Key. [live 4 Nov]
 - **Which list holds what.** The four keys in the second list all have `ItemParam` item type id 9000 ("key"), and
   the gestures have 3000 and category 10; the 27 rows with type id 9000 include the Heart, the Bastille Key and
-  Lenigrast's Key. So list membership probably follows the item type id [inference, from `ItemParam`; the exe was not
-  read]. The Torch, Effigy and Aged Feather are type id 1300, 500 and 250: ordinary goods.
+  Lenigrast's Key. List membership follows the item type: 9000 and 3000 have type byte 1 in `ItemTypeParam`, which the bag code sends to
+  the second list [code, 27 Dec]. The Torch, Effigy and Aged Feather are type id 1300, 500 and 250: ordinary goods.
 - The game's room and stack check refused a second Heart (max 1). Which of `can_give` and `give` said no is not logged;
   the stub's result byte says only "refused". [live 4 Nov; inference for the cause]
 - Every named weapon, armour piece and ring fits at once: 333 + 435 + 122 = 890 slots of the 3,840. The Bottomless Box
@@ -363,7 +373,7 @@ far as the items, because its question was cancelled (B20 to B20c, see [Asking t
 | 4 Nov | First bag reader | Equipment counted as huge quantities | +0x08 is durability for weapons, armour, rings |
 | B20d | Torch x1 by lot 10106080 | Pop-up shown, no Torch in the bag or key list | The Torch is burn time (resolved in B20e) |
 | B20d, B47 | Key item or Aged Feather already held | No pop-up; fallback carried on | Always write the fallback; the game's item library never times out |
-| B20e | Torch lot x99 | One pop-up, 99 counted, 10 min to 8 h 30 min | Amount above `max_held_count` counts in full |
+| B20e | Torch lot x99 | One pop-up, 99 counted, 10 min to 8 h 30 min | Torches have no limit but the burn time's own cap |
 
 The passes that followed (B24, B26, B43, B47) are in the Evidence table.
 
@@ -374,8 +384,8 @@ Other things to know:
 - **Our fallback is a timer, not a check.** `f131402(item, 1)` is the game's own check [data]; we have not tried it
   [untested].
 - **Stack limits.** `max_held_count` is 99 for 160 of the 211 goods and 1 for the other 51 (keys, the Torch, the Aged
-  Feather). The trainer clamps its quantity to the limit. From a script, a lot above the limit is known only for the
-  Torch (limit 1, 99 counted as burn time, B20e). For an ordinary stackable it is [untested]. [data, 17 Nov]
+  Feather). The trainer clamps its quantity to the limit. From a script, a lot that goes over the limit is refused
+  whole [code], except for the Torch (limit 1, 99 counted as burn time, B20e). [data, 17 Nov]
 - **Changes to a talk script load at the next load of its map, without a game restart.** [live B20d, same process]
 
 ## Evidence
@@ -384,7 +394,9 @@ Other things to know:
 |---|---|---|
 | `1:131402` takes a lot id; 74 uses, second argument 1 in all; 9 literal uses are 8 `_Other` lots | data recount | 53 event and talk scripts, 17 Nov |
 | The setup's lots give their item and amount; one pop-up per lot | live | B20d (11 pop-ups), B20e |
-| Amount above `max_held_count` counts in full | live | B20e (Torch x99), B20d (Effigy x99) |
+| A Torch lot counts in full above `max_held_count` | live | B20e (Torch x99) |
+| 99 Effigies, exactly the limit, arrive when the character has none | live | B20d (0 to 99) |
+| A lot that goes over an ordinary item's limit is refused whole | code | `1401a94f0`, `1401aa180`; not tried in the game |
 | The Torch is burn time, about 5 min each, no bag slot | live | B20d, B20e |
 | A held key item gives no pop-up and the 3 s fallback goes on | live | B20d, B47 |
 | The game's item dialog library has no timeout | data | `talk_m10_04`, group 2147483623 |
@@ -399,9 +411,9 @@ Other things to know:
 | The trainer's give works with the pop-up | live | 4 Nov, 13:41 |
 | Bag: list 1 at +0xF0 (3,840 x 16), list 2 at +0xF0F4 (256 x 16) | live | 4 Nov |
 | A second Ashen Mist Heart is refused | live | 4 Nov, 13:42 |
-| Key item list membership follows `item_type_id` 9000 | inference | `ItemParam`, 17 Nov |
+| Key list membership follows the item type: 9000 and 3000 (gestures) | code, data | `1401a94f0`, ItemTypeParam +0x18 = 1 |
 | NPCs accept granted souls and goods | live | A9 |
-| Giving souls by `1:132211(+n)` | untested | vanilla uses only negative values |
+| `1:132211(+n)` gives souls | code | the command's own code: 0 and up goes to `140202610`, below 0 to `140203e60`. The game's scripts only use negative numbers |
 
 ## Tools
 
@@ -422,19 +434,21 @@ All in the project's `tools/` folder.
 
 ## Open questions
 
-- Does a refused `1:131402` show the failed window (`1:130494`) on its own? No test note records one. [untested]
-- What does `f131402(item, 1)` return for a held key item? Could it replace the 3 s fallback? [untested]
-- What does the second argument of `1:131402` do? It is 1 in all 74 vanilla uses. [untested]
-- A lot with several items: one pop-up listing all, or one each? How do `chance_lot_n` and `lots_dropped_num` pick? [untested]
-- Can the command read `ItemLotParam2_Chr` or `_SvrEvent` rows? [untested]
-- What is `infinite_lot_n`? It is 1 on every used slot we saw. [untested]
+Answered from the code on 27 December 2026, none of it tried in the game:
+
+- A refused `1:131402` doesn't open the failed window. The script has to do that itself with `1:130494`.
+- `f131402(item, 1)` answers no for a one-only item you already have, such as a key, and for a stack that's full. It runs the same check as the give, so it could
+  replace the 3 s fallback for a lot of one item.
+- The second argument of `1:131402` picks the pop-up window: 1 or 2. Any other number gives nothing.
+- The command only reads `ItemLotParam2_Other`.
+- With no free slot, the whole lot is refused.
+
+Still open:
+
 - What is in the 4 bytes between the two bag lists? [untested]
-- Does `item_type_id` 9000 decide which list an item goes to? The exe was not read for it. [untested]
-- What happens at 3,840 items (a full list)? [untested]
-- A lot above an ordinary stackable's limit (say 150 Effigies): clamped, refused or given? [untested]
-- Is the Torch's burn time capped, and how many seconds is one Torch? [untested]
+- Does the refusal look the way the code says: 99 Effigies to a character who has one already? [untested]
 - Does a memory-given item survive a quit before the next save? [untested]
-- Can `1:132211` give souls with a positive number? [untested]
+
 - Does a script from an event group of our own give items (the game's event scripts do it 18 times)? [untested]
 
 ## Related pages

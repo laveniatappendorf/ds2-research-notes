@@ -135,8 +135,9 @@
 - The fix is a short list of bosses the sweep must skip, so their 1 HP waits for the fight flag. Ours is the set called
   `WAKE_ON_HURT`: the Giant Lord, Vendrick and the Ancient Dragon. Of 44 bosses, three needed it. [live B19, B39; code
   `tools/batchwatch.py`]
-- We found the first two by watching them wake. We have not read the other routines for a wake-on-damage condition.
-  [untested]
+- We found the first two by watching them wake. The AI scripts have since been read for it (27 Dec 2026): Aldia, Elana, Sinh, the Fume Knight, Sir
+  Alonne, Lud, Zallen and Aava also wake from any **hit** ([the list](../modding-world/generatorparam-fields.md)). Writing 1 HP to memory shouldn't wake those: their
+  scripts count hits that land, not lost HP. That fits only three bosses needing the skip list. The bosses' event scripts weren't all read. [AI scripts]
 
 **7. A boss killed while friendly gets no kill flag (the Ancient Dragon).**
 
@@ -359,7 +360,7 @@ All in `tools/`, named as examples of an idea. Nothing here is needed to use the
 
 ## Open questions
 
-- **Are game-wide ("rules") params re-read at a map load, or only at boot?** Only restarts were tried. [untested]
+
 - **Do `mapevent.fmg` and the other texts need a restart,** as `bonfirename.fmg` did, or do they reload at a map load? Only
   the names were tested alone. [untested]
 - **Which other bosses wake on damage?** Three needed the skip list; the other routines were not read for that

@@ -40,7 +40,7 @@ The commands `1:132122` ("warp an enemy within the area") and `1:132123` ("warp 
 | a, b | `0, 0` | In the game's own entries into the giant memories, the Vagrant hawk's flight, the compass ship and the Ancient Dragon's memory, these are six-digit numbers (101070, 101050, 101060; 101010 and 101620; 101820; 101420). They follow the numbering of the cutscene ids the game gives its cutscene command `1:130801` (102310 for the Executioner's Chariot). So they are probably the ids of a cutscene played leaving and arriving, and `0` means none. [inference] |
 | map | the packed map id | `aa*1,000,000 + bb*10,000 + cc*100 + dd` for `m<aa>_<bb>_<cc>_<dd>`: m10_04 is `10040000`, m50_37 is `50370000`. [data; `bossrush.map_id`] |
 | row | an `EventLocation_<map>` row id | a row that exists in that map's param. [live] |
-| c | `0` | The game passes 0 everywhere except two coffin warps: 1 in Things Betwixt's coffin and 2 in the Frigid Outskirts' coffin bobsled. Both land inside their own map, as do other calls that pass 0 (the chasm's drop to the boss room). We never tried either value. Meaning unknown; it may pick a transition style. [data; inference] |
+| c | `0` | The game passes 0 everywhere except two coffin warps: 1 in Things Betwixt's coffin and 2 in the Frigid Outskirts' coffin bobsled. Both land inside their own map, as do other calls that pass 0 (the chasm's drop to the boss room). We never tried either value [data]. **1 changes the player's sex** (`140184a10`): the Things Betwixt script is named 性別の変わる棺桶, "the coffin that changes your sex", in the game's own `.edd` file. 1 and 2 both make the player arrive with start-up animation 6 instead of 3. Don't pass anything above 2: the game doesn't check the number and would read past the end of a three-row table. [code; not tried in the game] |
 
 The game's own exits show the pattern we copied. Four maps have a group that ends with `132125(0, 0, 10040000, 200000, 0)`,
 Majula's landing row, which is the row our win flow warps to [data]. Its shared library group for `132125` calls the command
@@ -48,6 +48,9 @@ in one state and moves on when `f132101()` says the warp has finished. Ours end 
 away. [data; live B8 onwards]
 
 ### What a `1:132125` does
+
+The command's code builds a type-4 warp from its arguments (`FUN_140184450`) and hands it to the warp queue
+(`FUN_140184830`). It never touches the respawn record. [code]
 
 | Step | Measured | Where |
 |---|---|---|
@@ -94,9 +97,46 @@ needs no regulation edit ([Editing params](../modding-scripts/editing-params.md)
 | +0x00 | f32 x3 | `PositionX/Y/Z` | local frame |
 | +0x0C | f32 x3 | `RotationX/Y/Z` | yaw is `RotationY`, degrees |
 | +0x18 | u8 | `RegionTypeMaybe` | 1, 2 or 3; see below |
-| +0x19, +0x1A, +0x1B | u8 | `Unk19`, `Unk1A`, `Unk1B` | unknown. Ours copy Majula's row: 0, 255, 0 |
+| +0x19, +0x1A, +0x1B | u8 | `Unk19`, `Unk1A`, `Unk1B` | look like a red, green and blue colour for the developers' editor: most kinds below keep to one or two. That's a guess from the values. A search of the PC exe for reads through a point's row found none. Ours copy Majula's row: 0, 255, 0 |
 | +0x1C | f32 x3 | `ScaleX/Y/Z` | box size for type 3. Ours: 0.5, 1, 1 |
-| +0x28, +0x2A, +0x2C | u16, u16, u32 | `Unk28`, `Unk2A`, `Unk2C` | unknown. Ours: 0, 2, 0 |
+| +0x28 | u16 | `Unk28` | 0 on every row; no read found by the same search |
+| +0x2A | u8 | `Unk2A`, low byte | a block of the map, 0 to 15. The one use found: developer messages are made and taken away a block at a time [code]. Ours: 2 |
+| +0x2B | u8 | `Unk2A`, high byte | the **kind** of point; see the table below [code]. Ours: 0 |
+| +0x2C | u32 | `Unk2C` | a number whose meaning depends on the kind [code]. Ours: 0 |
+
+**The kinds of point** [code and data, 27 Dec 2026; not tried in the game]. `140476ec0` builds a different object for each. The
+names are the exe's class names (`MapGeneral...Location`), except kinds 0, 5 and 24 to 26, which have no class of their
+own. Counts are of the 28 PC Scholar files without our mod.
+
+| Kind | Name | Rows | What `+0x2C` is |
+|---|---|---|---|
+| 0 | plain point | 785 | 0; on m10_32's rows 1 to 9 it repeats the row's own id |
+| 1 | Intrude: where invaders and other phantoms arrive | 879 | the point's number within its multiplayer area: the same as `+4` of its row in the map's IntrudePointParam, on every row |
+| 2 | Logic: the AI's movement areas (`f7070`) | 891 | 0 |
+| 3, 4 | EventTrigger, Bullet | none | |
+| 5 | the AI's navigation points (`f7072`) | 502 | 0 |
+| 7 | Navimesh | 442 | 0 |
+| 8 | LockOff | 2, both in m10_10 | 0 |
+| 9 | Generator | 55 | 0 |
+| 10 | EventJudgment | 408 | 0 on all but two |
+| 11 | LogicNoEntry: areas enemies stay out of | 320 | two bit numbers, `aabb`, on nine rows; see below |
+| 12, 13, 22 | BloodMsg: developer messages | 18, 0, 44 | the text; see [Game text](../modding-menus/game-text-and-languages.md) |
+| 14, 15 | Wind, Slide | none | |
+| 17 | Damage | 22 | the bullet it puts on whoever is inside |
+| 18 | Bright | 19 | a map object, on one row |
+| 19, 20 | BloodMsgDisable | 117, 0 | 0 |
+| 21 | Statue | 143 | 0 |
+| 23 | BackreadSafety | 42 | the area number of another map |
+| 24, 25 | no class; only in m50_35 to m50_37: white and gold signs put down inside a 24 go to a random 25 (`1402a5df0`) | 4, 44 | the group that ties them together, 1 or 2 |
+| 26 | no class: don't start in here | 6 | the point you're put at instead; see below |
+
+- **Kind 26 moves you out of a boss room when your character is made.** If the start position is inside the box, you start at the
+  point in `+0x2C` instead (`140419610`). Six maps have one, box 6000000 with point 6000010: m10_14, m10_16, m10_19, m10_25,
+  m10_27 and m20_24. "Boss room" is a guess from where they sit. None of our own arrival points is inside one: we
+  checked all ten in those maps.
+- **Kind 11** counts for every character when `+0x2C` is 0. With a number such as 305, an enemy that has both bits 3 and 5 on in
+  its `GeneratorRegistParam` row (`+0x0E`, two bytes) is let through, unless its `GeneratorParam` row names the area at `+0x70`
+  to `+0x78` (`1401ed5c0`).
 
 - **Type 1 is a point; type 3 is a box.** The 28 maps hold 4,743 rows: 2,184 of type 1, 404 of type 2 and 2,155 of type 3.
   Every warp target we looked up is type 1: Majula's 200000, the giant memories' 3700000 to 3702000, the chasm's
@@ -315,10 +355,11 @@ such a record is untested. [live B44; see Respawn-Point and [Saves and installs]
 
 ## Open questions
 
-- **The last argument of `1:132125`** is 0 in all of ours and 1 or 2 in the game's two coffin warps. Does it change how the
-  load looks or happens? Both coffin warps stay in their own map, and the Frigid Outskirts one (2) still showed a loading
-  screen [live A8 (c)]. A same-map warp with no reload would be useful. [untested]
-- **The first two arguments.** Does a non-zero first argument play a cutscene on the way? [untested]
+- **The last argument of `1:132125`** is answered from the code: 1 changes the player's sex, and 1 and 2 pick another arrival
+  animation (see the table above). It doesn't avoid the reload; the Frigid Outskirts coffin (2) still showed a loading
+  screen [live A8 (c)]. What start-up animation 6 looks like on its own wasn't tried.
+- **The first two arguments** are cutscene numbers, by the code: the first plays before the warp starts, and the warp waits for it
+  to end (`140184a10`). The second starts once the new map is in (`1401bf64f`). 0 means none. [code; not tried by us]
 - **Which way does the player face on arrival?** We set the row's yaw to the part's yaw and never read the facing after a
   script warp. [untested]
 - **A warp to a row that does not exist in the target map.** A kind-1 respawn to a missing row sent the player to the map's
@@ -326,9 +367,7 @@ such a record is untested. [live B44; see Respawn-Point and [Saves and installs]
 - **A warp to a type-3 (box) row.** Every game target is a point. [untested]
 - **`1:132121` as a no-load move** for our own use. We never called it. It would not re-arm anything the way a reload does.
   [untested idea]
-- **Where the command enters the loader.** A first look at the callers of the warp builders the bonfire and respawn paths share
-  found no script-command handler among them, so the route of `1:132125` into the loader was not traced.
-  [code, partial]
+
 - **A script warp while the player is dead,** and one in a co-op session. The trainer's remote warp stuck when called while
   dead, and the game's cutscene groups sync remote players with `1:130641` before `132121`. We play offline. [untested]
 - **Does a warp save?** The game's hole and cutscene warps are followed by `1:132241`; ours are not. Whether a quit just

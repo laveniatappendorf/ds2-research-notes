@@ -53,7 +53,7 @@ GameManagerImp = [exe + 0x16148F0]
  +0x38    the game's table of maps (the bonfire list builder and the respawn code look maps up in it)
  +0x40    EnemyGeneratorManager
             +0x10   EnemyGeneratorDeadCounter     kill counts, one slot per map
-            +0x305  byte; bit 0x10 = the spawn check's exemption switch
+            +0x305  byte; bit 0x10 = host is in the Company of Champions (the spawn check's exemption)
  +0x70    EventManager
             +0x20   EventFlagManager              31 hash buckets of flag blocks
             +0x58   EventBonfireManager           the save's bonfire list
@@ -172,7 +172,12 @@ re-read 17 Nov]. The community cheat table calls it from a thread and it worked 
 110000081 inside the Forest, and the fog came back at once]. **Our tools do not call it.** They flip the bit with a memory
 write (`arenalib.set_flag`), which returns "not loaded" for a missing block. That re-armed the Last Giant [live A2
 follow-up], set Aldia's six flags [live 30 Oct] and has run at every arrival since. Whether the setter does anything a
-bit write skips, such as telling a script that a flag changed, is not known [untested].
+bit write skips was read from the code on 27 December 2026: **it tells everything that's listening to that flag**, when the bit
+really changes (`140184ff0`). A plain bit write doesn't. An event group's flag condition (`1:140301`, 1,622 uses) keeps its own copy of the flag from when
+it was built and only updates when it's told, so it doesn't notice a plain write until every listener is refreshed. A rest at a bonfire
+does that (`140474730`), and so does `140474590`, whose two callers are in the online joining code (not read). A map load builds the conditions
+afresh. NPC gravestones listen as well. Anything that reads the flag itself (`140474230`) sees either kind of write. The setter
+doesn't pass the flag on to other players; that's `140474a60`, which the script commands use. [code]
 
 ### The respawn record
 
@@ -231,7 +236,9 @@ uses it, and the data route that makes it irrelevant, are on [Bringing a boss ba
 | slot +0x00 | map key, 4 bytes `{00, 00, bb, aa}` |
 | slot +0x04 | u16, number of generators in the slot |
 | slot +0x10 | u16 generator ids, sorted, up to 0x200 bytes |
-| slot +0x210 | u8 kill counts, one per id, in the ids' order |
+| slot +0x210 | u8 kill counts, one per id, in the ids' order (256) |
+| slot +0x310 | u32 last item lot, one per id (256) [code] |
+| slot +0x710 | u32 which of the lot's slots have dropped, packed, one per id (256); ends at +0xB10 [code] |
 
 To read or reset a boss's count: scan the 43 slots for the key of his map; find his generator id in the slot's list; the
 count byte is at `slot + 0x210 + index`. Write 0 to re-arm. [live A2 follow-up] The Forest slot held 149 ids; the Last
@@ -245,7 +252,7 @@ A live **generator object** (class `EnemyGeneratorCtrl`) holds its id as a u16 a
 `+0x8D` (0 = no limit), a pointer to its param row at `+0x58`, and its map through `[[gen + 0x50] + 0x2C]`. [live B8, A2
 follow-up] The limit is not the param's byte: `SpawnLimit` 0 read as 1 on boss generators and 12 on ordinary ones, 255 as 0.
 [live B8] To find a generator, scan the player's heap (below) for its id as a u16 at an address with `+0x88`, then check
-the class name. The spawn check reads `EnemyGeneratorManager + 0x305` (bit 0x10, an exemption switch that stayed off, 0x26
+the class name. The spawn check reads `EnemyGeneratorManager + 0x305` (bit 0x10, on while the host is in the Company of Champions; the byte was 0x26
 in every probe) and `[[gen + 0x68] + 0x76]`; see the topic page.
 
 ### The player
@@ -318,7 +325,7 @@ function queues it. The trainer runs both as a few bytes of code on a remote thr
 
 | Step | Detail |
 |---|---|
-| Destination | `exe + 0x1843B0`: `rcx` = a buffer (the stub uses `rsp + 0x50` in a 0x118 frame), `edx` = the bonfire id (only the low 16 bits are read), `r8d` = 5 as the community table passes it; the 5 is not decoded [code prologue, 17 Nov] |
+| Destination | `exe + 0x1843B0`: `rcx` = a buffer (the stub uses `rsp + 0x50` in a 0x118 frame), `edx` = the bonfire id (only the low 16 bits are read), `r8d` = the reason for the warp, 0 to 6. The game's own respawn passes 5 and the travel menu passes 2. It's stored at +4 and picks the fade times: 2 to 5 all get the same 2 seconds, and 1 gets longer ones [code] |
 | Warp | `exe + 0x184830`: `rcx` = `[[GameManagerImp + 0x70] + 0x70]` (the warp object), `rdx` = the same buffer. It first copies the buffer's dwords into the object [code prologue, 17 Nov]. The stub null-checks every pointer on the way and ends if one is null |
 | The thread | `OpenProcess` with create-thread, VM operation, read, write and query rights; one 0x1000-byte read-write-execute page from `VirtualAllocEx`; `CreateRemoteThread` at it; wait up to 5 s; release the page afterwards |
 | On a timeout | **abandon the page**: never rewrite or free it, because the game's thread may still be running it. The next warp takes a fresh page [30 Oct review] |
@@ -343,7 +350,7 @@ Rules we learnt:
 | Where | Content |
 |---|---|
 | bag `+0xF0` | list 1: **3,840 slots of 16 bytes**: weapons, armour, rings, ammo, goods, spells (ends at +0xF0F0) |
-| bag `+0xF0F4` | list 2: **256 slots of 16 bytes**: key items and gestures. The 4 bytes before it are unknown |
+| bag `+0xF0F4` | list 2: **256 slots of 16 bytes**: key items and gestures. The 4 bytes before it: selected belt slot, selected spell, own attunement slots, and one with no use found (see [Giving items](../modding-menus/giving-items.md)) |
 
 | Slot offset | Type | Content |
 |---|---|---|
@@ -407,8 +414,9 @@ in the background when a boss is chosen. In `EnemyParam` we used HP at +40 and `
 bytes cannot tell twins apart and stopped with "not unique". The fix: take the row's file offset from the param reader and keep
 only hits that pass the type-name check. [live 4 Nov; old and new methods agreed on all 959 unique rows]
 
-A table of `{u32 entity id, u32 state}` pairs, the saved state of every object in the current map (10 for an untouched one),
-sits beside the flags; see [Map object states](../modding-scripts/map-object-states.md).
+The saved state of map objects (10 for an untouched one) is a table at `[[GameManagerImp + 0x38] + 0x1F8]`: 42 map
+blocks of 0xC08 bytes from `+0x24`, each with up to 192 pairs of entity id and state [code, not tried with a tool]. See
+[Map object states](../modding-scripts/map-object-states.md).
 
 ## How to do it
 
@@ -503,16 +511,19 @@ entry and the player's position without writing anything: a good first pass.
 
 ## Open questions
 
-- **Does the game's set-flag function do more than set the bit?** We never compared a raw write with a call [untested].
-- **What are `GameManagerImp +0x38`, the warp object at `EventManager +0x70` and the object at `GameManagerImp +0xA8`?** We
-  named only what we used. `GameManagerImp +0x38` is the start of the map chain traced on
+- **Does a plain bit write really go unnoticed by an event group waiting on that flag?** The code says so (see "Setting a flag"). We never compared a raw write with a
+  call in the game [untested].
+- **What are `GameManagerImp +0x38` and the warp object at `EventManager +0x70`?** We
+  named only what we used. (`GameManagerImp +0xA8` is the game data: the bag at +0x10 and the player's own record at +0xC0, whose +0x68 is the
+  playthrough number. [code]) `GameManagerImp +0x38` is the start of the map chain traced on
   [Draw the whole map on PC Scholar](draw-whole-map-pc.md#2-the-chain).
-- **What does the `5` passed to the warp's destination function mean?** We copied it from the community table.
+
 - **Why do `can_give` and `give` start with `mov rcx, [rcx + 0x10]`?** The stub's `bag` is then one hop from the object that works.
-- **What are the 4 bytes between the bag's two lists, the rest of a kill-counter slot (+0x410 to +0xB10) and the bonfire mask?**
-- **Does the minimum-HP floor stop every fall death?** Two falls out of the map did not kill (4 Nov). The cheat table's own
-  description still says a pit kills, from the earlier reading. A fall into a death pit with the floor on was never logged as
-  such [untested].
+- **What are the 4 bytes between the bag's two lists, and the bonfire mask?**
+- **Does the minimum-HP floor stop every fall death?** By the code it stops a hard landing (`14016a300`), a fall that lasts too long (`140372e20`, 7 seconds)
+  and the instant-kill routine `1403703e0`: all three go through functions that never put HP below the floor. [code] That fits the two falls out of the map that
+  did not kill (4 Nov). Other code that might write HP directly wasn't searched for, and a fall into a death pit with the floor on was
+  never logged as such [untested].
 - **Do these offsets hold on other builds?** The tests ran on 1.0.3.0 only. The PS3 and older PC builds are not mapped.
 - **Is a script-side "set HP" (`1:130311` to `130314`) writing the player's `+0x168` and `+0x16C`?** The code says it writes those
   fields of some object; nobody has called it. See [Script commands](../modding-scripts/script-command-reference.md).

@@ -117,7 +117,7 @@ builds) can reach it. Of 528 / 485 scripts, 182 have own changes in the Scholar 
     ai203000 → ai203001 and largely rewritten (~500 changed lines: new approach and attack-choice routines). Freja's
     own AI is unchanged.
   - **The Congregation** (Prowling Magus fight): its members' modes now call a revised copy of a routine many enemies
-    share. It adds conditions on f5641 / f5642 / f7007 before its 5204(30) / 5204(31) actions, so their reactions differ
+    share. It adds conditions on f5641 / f5642 / f7007 before its 5204(30) / 5204(31) actions (the ladder attacks up and down), so their reactions differ
     slightly in some situations.
   - **Every "x010" upper-logic script** of the Smelter Demons, Pursuer, Darklurker, Ancient Dragon, Chariot, Nashandra and
     Rat Authority: three parallel watcher groups (11–13) became four (11–14), renumbered 0 / 1 / 2 → 0 / 2 / 3 / 4. Their

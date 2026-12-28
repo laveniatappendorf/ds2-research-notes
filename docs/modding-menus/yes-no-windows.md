@@ -13,13 +13,14 @@
   `f130422() != 0` (window open), then read `f130421()`: 1 YES, 2 NO, 3 cancelled. [live B16, B20d, B23, B41 run 3, B43; data]
 - **The same question from an event script, asked on its own, does not work.** The window opens, then closes by itself
   with no input. Three builds failed (B20, B20b, B20c) and the Talk route passed at the first try (B20d). All 32 YES/NO
-  windows in the game's own event scripts sit in a state machine that first makes a key-guide area or checks an object's
-  "examine" [data]; we never tried that route [untested].
+  windows in the game's own event scripts belong to an object or a character [data]. Ours belonged to nothing, so the
+  game measured the player's distance from the map's origin and closed the window as out of range [code; not tried in
+  the game]. See [Why an event script cannot ask on its own](#why-an-event-script-cannot-ask-on-its-own).
 - **The failure looks like a timing bug** (the window flashes and is gone), so the first two fixes changed waits, not the
   cause. If your event-script window flashes, the wait is probably not the problem.
 - **Texts** go in `mapevent.fmg`. A text of **more than 127 characters** (line breaks included) crashes the game as its
   window opens; a 131-character question did (B41) [live B41; code]. Keep a margin: the mod uses at most 124 characters,
-  3 lines and 759 px a line in the language's own font (the width is a display precaution, not the crash limit).
+  3 lines and 759 px a line, measured in the language's `FeFont_Big` (the width is a display precaution, not the crash limit).
   Details: [Text length limits](text-length-limits.md).
 - **After YES** the same Talk can give items (`1:131402`, one lot per state, with your own 3 s fallback because the game's
   item-dialog library has no timeout), set flags, save (`1:132241`) and confirm with a YES-only window. [live B20d]
@@ -44,7 +45,7 @@ command and an unrelated function (see Pitfalls). Names are the developer labels
 | `f130431()` | 【FE】YESのみウィンドウ表示判定 | is the YES-only window shown | 1 while open |
 | `f130432()` | 【FE】イベントメッセージウィンドウ表示判定 | is an event message window shown | Probed in B20c: 0 at the time (no area-name banner) |
 | `f130412()` | 【FE】アイテム取得ウィンドウ表示判定 | is the item-get pop-up shown | Used to wait for item pop-ups |
-| `1:130408(a0, a1)` / `1:130407()` | 【FE】キーガイド領域の作成 / を削除 | create / delete key-guide area | The "press the action button here" prompt. `a0` is 34 in all 38 event-script uses and 9 in all 84 talk-script uses; `a1` is mostly 600 or 610 [data]. Meaning of the arguments unknown |
+| `1:130408(a0, a1)` / `1:130407()` | 【FE】キーガイド領域の作成 / を削除 | create / delete key-guide area | The "press the action button here" prompt. `a0` is 34 in all 38 event-script uses and 9 in all 84 talk-script uses; `a1` is mostly 600 or 610 [data]. By the code `a0` is the use kind (34 = examine, 9 = talk) and `a1` a KeyGuideParam row, which holds the prompt's text id and size [code; not tried] |
 | `f6(flag)`, `f3()` | フラグの取得 / ステート経過時間の取得 | get flag / get time in this state | Ordinary script reads |
 | `1:130101(flag, value)` | 【フラグ】フラグを設定 | set flag | Works from Talk scripts for global flags [live B16, B20d] |
 | `1:132241()` | 【その他】セーブ実行 | execute save | 22 uses in vanilla event scripts, 46 in talk scripts [data] |
@@ -66,7 +67,12 @@ Command and function ids come from `tools/edd.py`; event and talk scripts share 
 
 - `kind` 0 shows the text as it is. `kind` 1 fills a `%d` from `value`; `kind` 2 fills a `%s` with the name of item
   `value`. [data: texts with `%d` / `%s` exist; inference: the exact mapping]. We never used kind 1 or 2 ourselves.
-- What `a1` (0, 3, 4, 10, 15, 50 occur) and `a2` (-1 in talk scripts, 190 or 220 in event scripts) mean is unknown.
+- `a1` is a distance in metres: the window closes by itself once the player is that far away. 0 means the common default,
+  5.0. [code]
+- `a2` is the point that distance is measured from, on whatever the script belongs to: 190 in all 22 uses by an object's
+  script, 220 in all 10 by a character's, and -1 for the owner's own place. [code; counts data]
+- In `1:130443` the third argument (15 in 30 uses) is a time; the point comes fourth. `1:130445` and `1:130446` take an
+  object's instance id before the point, and measure from that object. [code]
 - YES-only: `(text, 0, 0, -1, 0, 0, 0)` in talk scripts (20 uses). In event scripts `(text, 0, 0, 190, 0, 0, 0)` (9 uses),
   `(text, 3, 15, 190 or 220, ...)` (30), `(text, 0, 0, 190, 2, item, 0)` (3) and one with `a1` = 10. [data]
 - The event-script form of the YES-only window did open and show its text in the failed builds (B20b screenshot). [live B20b]
@@ -102,22 +108,36 @@ What we saw in Majula, in the event script `event_m10_04`, with a new group aski
 - Nothing in the vanilla scripts closes a YES/NO window: `1:130442` has no use in any of the 53 event and talk scripts.
   [data]
 
-What the vanilla scripts do differently: every one of the 32 event-script YES/NO uses is in a state machine that also
+**What the code says (27 December 2026).** While a window is open, the game checks the player's distance from a point each
+update, and closes the window when it's `a1` or more (`140199a70`, `14019b8b0`). The point belongs to the script's owner,
+which is byte `+0x0C` of its `EventParam` row:
+
+| `Unk0C` | The script belongs to | Where the distance is measured from |
+|---|---|---|
+| 0 | nothing | the map's origin, (0, 0, 0) |
+| 1 | an object | point `a2` on the object, or its own place |
+| 2 | a character | point `a2` on the character, or its own place |
+| 3 | a point | that point |
+
+Our group's row had `Unk0C` 0, and `a1` was 0, so the window closed unless the player stood within 5 m of the origin. That
+fits all three failures: open, then closed at once, with no input. All 32 of the game's own uses belong to an object (22) or
+a character (10). [code; data; not tried in the game]
+
+So there should be three ways to ask from an event script, none of them tried yet: give a very large `a1`, make the group
+belong to an object or a character, or use `1:130445` with an object's instance id.
+
+**The older explanation**, kept because the counts are still right: every one of the 32 event-script YES/NO uses is in a state machine that also
 creates a key-guide area (`1:130408`) or checks an object's "examine" (command 140205, 【グループ条件：OBJ】OBJ調べる判定,
 "group condition: object examine check").
-Counted: 20 have both, 10 only the key-guide area, 2 only the examine check. [data, recount 17 Nov] So the working
-rule we use is: **the game cancels a script-opened YES/NO window unless the player's action-button press leads to it.**
-This is [inference] from the correlation. Three limits on it:
-
-- We only saw it in Majula.
-- Our call used a form no vanilla script uses (`kind` 0 with 190 in the event slot), so the argument form may matter too.
-- We did not find the code in the exe that cancels the window.
+Counted: 20 have both, 10 only the key-guide area, 2 only the examine check. [data, recount 17 Nov] From that we took the
+button press to be what kept a window open. The distance check explains the failures without it, and we haven't found
+code that asks for a press.
 
 ### The route that works: the NPC's Talk
 
 A talk script runs inside a conversation the player started with the action button, and the game's own talk scripts call
 `1:130441` from there with `a2 = -1`. Talk scripts also create a key-guide area themselves (`1:130408(9, ...)`, 84 uses),
-so a Talk-route question follows an action press as well [inference, fits the event-script rule above]. Majula's talk
+so a Talk-route question follows an action press as well. It's also measured from the NPC you're standing beside. Majula's talk
 script (`talk_m10_04`) has these shared libraries (state machines that other states call with command bank 6):
 
 | Group | Developer name | Gloss | What it does [data] |
@@ -205,9 +225,9 @@ This is a question asked from an NPC's Talk, the route that works.
 8. **Test as the player does.** Ask, answer NO, answer YES then NO, answer YES twice, quit and reload, ask again. Check
    that the window stays up and all lines are readable, and that nothing stays on screen after a NO.
 
-If you must ask from an event script, copy the game's own shape and test it first: a key-guide area, the action press, then
-`1:130441` in kind 1 or 2 form, with the `f130422() != 0` wait. We have not shown that this works from a script of our
-own [untested].
+If you must ask from an event script, give the group an owner the player stands beside, or a large `a1`, and keep the
+`f130422() != 0` wait. By the code either should hold the window open. We haven't shown it with a script of our own
+[untested].
 
 ## Pitfalls and what failed
 
@@ -266,7 +286,7 @@ Tags: `[live Bxx]` seen in the game; `[code]` read in the exe; `[data]` read in 
 | A 131-character text crashed the window build; the limit is 127 characters, not a width | live, code | B41; exe check 17 Nov |
 | The YES/NO window ignores the front-end busy bits | code, live | B36b notes, B36c |
 | Save command `1:132241` forces a save | inference | vanilla uses; B20d is consistent |
-| Cancel cause = no action-button press | inference | correlation only |
+| The window closed because its distance was measured from the map's origin | code; not tried in the game | `140199a70`, `140457bd0`, and `Unk0C` 0 on our row |
 | Walking away mid-question ends the conversation cleanly | untested | by design, no live test |
 
 ## Tools
@@ -288,13 +308,10 @@ All in the project's `tools/` folder.
 
 - Does a vanilla-shaped event-script question (kind 1 or 2, with a key-guide area and a real action press) work from a
   script we add? [untested]
-- Is the cancel tied to the argument form (`kind` 0 with 190 in the event slot) rather than to the missing press?
-  We only tried that one form. [untested]
-- Does the cancel happen outside Majula? We only tested `event_m10_04`. [untested]
-- What do `a1` and `a2` do (0, 3, 4, 10, 15, 50; 190, 220)? [untested]
+- Does a question from a script that belongs to nothing stay open with a very large `a1`? The code says so. [untested]
 - Is a Talk-route question ended cleanly by walking away? The chain has the abort condition; no live test. [untested]
 - Is `1:132241` needed for the setup to persist, or would the game's own autosave do? [untested]
-- What do `1:130445` and `1:130446` (the object-instance forms) do outside the game's own scripts? [untested]
+- Do `1:130445` and `1:130446` (the object-instance forms) work from a script of our own? [untested]
 - A live check of the crash limit: 127 characters should open, 128 should crash [code says so; untested live]. See
   [Text length limits](text-length-limits.md).
 

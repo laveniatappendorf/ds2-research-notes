@@ -47,8 +47,7 @@ dated 1.08 moved to 1.06, and the dropped bullet rows stayed at 1.08.
   rates and their attack turning is identical in 1.10 and PC. The tracking cut is a **vanilla-patch** change (1.03,
   then 1.04-1.06), so PS3 and PC Scholar both inherit it. Compared with v1.00 it is real. Compared with 1.10 it is not a
   Scholar change.
-  - One thing the data can't rule out is the PC's 60 fps (the PS3 runs at 30), if homing is applied per frame. That
-    needs a live test.
+  - The PC's 60 fps shouldn't matter: the code scales the turn by the frame time (section 2). Not tested live.
 - **The maidens' sight range is shorter on PC: 40 m → 30 m.** This is the distance at which they notice you, and so
   start casting. It was 40 m in every vanilla patch and in PS3 Scholar. The PC cut touches only the two maiden
   perception rows (section 2).
@@ -96,7 +95,8 @@ summon depend on online / event conditions.
 **1.00 → 1.10**: no generator added, removed, moved or given another enemy. One unidentified flag
 (GeneratorParam `Unk48_7`) went 0 → 1 on 91 of the 102 generators in 1.10 (not in 1.01-1.09): every ordinary enemy
 except the Giant Acid Horn Beetle and the Prowling Magus, and none of the NPCs, the boss or the singers. PC keeps it, adds
-it to the giant beetle and sets it on most new enemies (114 of 131). Its meaning is not decoded (see [GeneratorParam fields](../modding-world/generatorparam-fields.md#unk48-bit-7-the-exemption) for a later reading from the spawn check).
+it to the giant beetle and sets it on most new enemies (114 of 131). It lets an enemy respawn without limit while the player whose world it is belongs to the Company of Champions (read from the PC code, not
+tried in the game; see [GeneratorParam fields](../modding-world/generatorparam-fields.md#unk48-bit-7-the-exemption)).
 
 **1.10 → PC**:
 - **added (43)**: Aberrations 14, maidens 6, clerics 4, Basilisks 4, Pyromancers 3, Poison Moths 3, unequipped humans 2,
@@ -134,18 +134,35 @@ Through every patch on disk:
 
 No other field of the four bullets changed in any build (speeds, lifetimes, lock-on angles, shot counts).
 
-**What these fields mean** is not documented, and the SmithBox names don't fit the values:
-- The two "tracking" fields hold angles, not times. On the player's spells they read like the horizontal and vertical
-  cones inside which a cast aims at the locked target: Soul Arrow 60° / 20°, Soul Spear 90° / 60°, Fireball 180° / 50°,
-  Poison Mist 360° / 360°.
-- `Unk40` is set on only 35 of the PC's 860 enemy bullets (no player spell uses it). All of them are slow, long-lived
-  orbs, and the value (1-6 s) is always shorter than the bullet's life. That fits **how long the bullet keeps homing**.
-- If that reading is right, the orb:
-  - homed for its whole 10 s in 1.00-1.02;
-  - homed for 8 s, with a narrower 30° aim cone, in 1.03;
-  - **has homed for only its first 1.9 s since 1.06** (a wider 90° aim cone, slightly lower vertical cone).
+**What these fields mean** (worked out from the code on 27 Dec 2026: the homing function `14012f2d0`, PC Scholar 1.0.3.0; errata
+E-210). The SmithBox names don't match what the code does:
+- `max_tracking_angle_change` (`+0x94`) is a **give-up angle**. Once the target is further than this off the orb's heading, homing ends
+  for good.
+- `max_tracking_time` (`+0x98`) is the **turning speed** per second. The code multiplies it by the frame time, so it doesn't
+  depend on the frame rate by design.
+- `Unk40` (`+0x12C`) is a **cut-off distance in metres**. Once the orb is nearer to its target than this, homing ends for good. It's
+  set on 35 of the PC's 860 enemy bullets.
 
-  The volley never had a homing time.
+So the orb:
+
+| | 1.00-1.02 | 1.03 | 1.06 on (PC: from launch) |
+|---|---|---|---|
+| turns at up to | 60° a second | 60° a second | **50° a second** |
+| gives up when the target is this far off its heading | 45° | **30°** | **90°** |
+| stops homing this close to the target | never | **8 m** | **1.9 m** |
+
+1.03 was the big cut: the orb flew straight for its last 8 m. The later version turns a little slower than the original, but
+follows you almost all the way in and is harder to shake off by angle.
+
+**When, on PC** (raw rows compared in all 14 vanilla PC regulations on disk and PC Scholar's): the 31 March 2014 pre-release has the 1.03
+values. PC 1.01, the launch build (data 22 April 2014), already has the final ones, and they never change again. The damage
+rise (498 → 544) came later, in PC 1.04 (July 2014). On PS3 both are in 1.06; 1.04 and 1.05 aren't held, so either could be earlier there.
+
+**Cast rate and AI:** the sorceress's attack rows (EnemyBehaviorParam, Second and Third) are the same in every build. The
+script that casts, ai105000, does the same in every vanilla build read (PS3 1.00-1.10, PC 31 March to 1.12). The logic
+scripts ai105010 and ai105030 were rebuilt with real changes in PS3 1.10 / by PC 1.12 (after PC 1.07). They never start an attack themselves; what those
+changes do in play isn't worked out.
+
 - The official 1.03 notes (machine-translated in English coverage) say "female mages in Shrine of Amana receiving nerf
   in both damage and their spell's tracking ability". The tracking half matches the 1.03 data. The damage half does
   not: 1.03 only carried the game-wide durability-damage cut (5 → 4), and by 1.06 the maidens' spell damage was 9 %
@@ -258,7 +275,7 @@ control means exactly.
   - **It "hits off" visually** (the author). The data shows why that may be: the cast fires **five** projectiles, not three.
     - Bullet slot 0 (110501310) is the orb effect (5000), fired three times in a ±25° fan, with a cast and a hit
       effect. Those are the three that were seen.
-    - Slots 1 and 2 (110501320 / 330) are two more bullets at ±30°: faster (up to 30 m/s), homing for about 1 s, with
+    - Slots 1 and 2 (110501320 / 330) are two more bullets at ±30°: faster (up to 30 m/s), turning at up to 60° a second, with
       effect 1300 and **no cast or hit effect**. No other bullet in the game uses effect 1300, and whether that effect
       exists or shows anything is not checked.
     - If those two are invisible or don't match their visuals, you can be hit by projectiles you can't see. A hitbox /
@@ -365,9 +382,10 @@ unchanged in all three builds.
 
 ## 5. Not checked / open
 
-- The meaning of bullet `Unk40` (read here as homing duration) and of the two "tracking" angles. A live test on PC
-  would settle it (watch a maiden orb stop curving after ~1.9 s). The 60 fps question also needs a live test.
-- The generator flag `Unk48_7` (new in 1.10), the event regions 53000000 / 52001xxx on PC, and the render groups.
+- The homing reading (section 2) is from PC Scholar's code; the PS3 and vanilla PC exes weren't read for it. Live, an orb should
+  stop curving about 1.9 m from you.
+- What the 1.10 changes to the maidens' logic scripts (ai105010, ai105030) do in play.
+- The event regions 53000000 / 52001xxx on PC, and the render groups.
 - What the re-routed healer modes and the new cleric modes do in play (the ezstate functions have no names).
 - The maidens' 30 m PC sight, live (section 2); [the light rule](../mechanics/earthen-peak-aggro-pc.md#4-light-vs-dark-same-in-both-builds-checked-2026-11-02) (is every floor lit by default?); whether line of sight
   is checked anywhere outside the sight test; `Unk68` needs a co-op session.

@@ -116,7 +116,7 @@ eighteenth session's "pparam+0x98" is the demo's p+0x94 (index 0); the retail va
 | penalty | (20 + 30 x lack) / 100 if lack > 0 (PlayerLackOfStatsParam row 18 = 20, 50) | vslot +0x34 `FUN_0084ab7c`: {row 0x12, lack (`FUN_007a4b28` mode 2, equipment +0x214), short (`FUN_007a3420` -> `FUN_0083a428`, stamina at chr+0x140)}; row 18 = 30, 50, 0, 50; x 0.01, clamped 0..1 |
 | value getter | `FUN_0065738c`: p + 0x94 + 4i | `FUN_00860408`: p + 0xa8 + 4i |
 | where the values come from | derived-stat builder (prologue 0x659828), 0x659e2c-0x659ec8: RelatePhysicalStat bytes 26-28 (= attribute 10, the spendable Agility) pick the row, columns +0x64 / +0x68 / +0x6c x 0.01 -> p+0x94 / +0x98 / +0x9c | `FUN_008609f0(out = p+0x2c, attrs = p+0x16)` from `FUN_008626b8`; Agility block 0x861c4c-0x861d68 computes the row inline from ADP (+0x10) and ATN (+0x6), no table lookup; +0x64 / +0x68 / +0x6c / +0x70 x 0.01 (constant 0x3c23d70a) -> out +0x78 / +0x7c / +0x80 / +0x84 = p +0xa4 / **+0xa8 / +0xac / +0xb0** |
-| effective attributes | (not traced) | `FUN_008626b8`: p+0x00..0x14 + an 11-byte bonus array (`FUN_00490fa0`, bytes +0x2fb..+0x305 of an equipment-side object), each clamped to 1..99 (`FUN_005b5f60`), stored at p+0x16 |
+| effective attributes | `FUN_0065756c`, from `FUN_0065bd68` (read 26 Dec 2026): a plain copy of the base attributes p+0x00..0x14 to p+0x16, with no equipment bonus added. In states 1 and 2 (third argument) each is also multiplied by (100 - x) / 100, rounded and clamped to 1..99, x from a one-row table of 10 floats: HollowLevelStatsParam (holder slot 0x2b0 = entry 46 of the exe's param name list; four weapon params confirm the slot order). Every x in it is 0, so it changes nothing | `FUN_008626b8`: p+0x00..0x14 + an 11-byte bonus array (`FUN_00490fa0`, bytes +0x2fb..+0x305 of an equipment-side object), each clamped to 1..99 (`FUN_005b5f60`), stored at p+0x16 |
 | menu AGL | (not checked) | `FUN_00863080`: MenuStatsParam[(3 x ADP + ATN) / 4] +0x32, read at 0x864074 |
 
 So the retail roll reads the column the demo left unused (index 1), the backstep keeps index 0, and both now pass their
@@ -129,7 +129,7 @@ stamina cost into the builder.
 | Agility rises with ADP and ATN, ADP three times as fast | row = (3 ADP + ATN) / 4 (builder and menu alike) | agree |
 | "Investment" = ADP x 0.75 + ATN x 0.25, rounded down | the same integer: `(2a + a + b) >> 2` with `srawi/addze` (truncation; equal to floor for these positive values) | agree, exactly |
 | Investment tiers describe the true i-frames; the menu value can hide them; 110 covers 7 tiers | the investment **is** the param row index; every Agility effect reads that row. The menu number is just another column (MenuStatsParam +0x32) that stays flat over 7 rows above 110. There are no hidden decimals in the game | agree on the effect; the "(a)-(g)" sub-values are simply rows that share a menu number |
-| AGL calculated below 85 is shown as 85; SL -44 = 85(a) | MenuStatsParam rows 1-5 all hold 85; nothing is computed or clamped. Attributes all 1 give row (3 + 1) / 4 = 1 | agree on what you see; the mechanism is a table, not a floor |
+| AGL calculated below 85 is shown as 85; SL -44 = 85(a) | MenuStatsParam rows 1-5 all hold 85; nothing is computed or clamped. Same table in PS3 v1.00, the Japan disc, PS3 Scholar and PC Scholar, and PC Scholar's code copies the number unchanged too (`14038c1f0`, read at `141ca247e`, 27 Dec 2026). By the row + 80 pattern of rows 5-29, rows 1-4 would be 81-84. Attributes all 1 give row (3 + 1) / 4 = 1 | agree on what you see; the mechanism is a table, not a floor |
 | Bandit (ADP 3, ATN 2) = tier 2, 7 frames; Warrior / Cleric = tier 5, 8 frames | (9 + 2) / 4 = 2 -> 7; row 5 -> 8 | agree |
 | Breakpoints 92 / 96 / 99 (and 88, 105) always match the menu | rows 8 / 12 / 16 / 19 / 25 have menu values 88 / 92 / 96 / 99 / 105 (menu = row + 80 for rows 6-29) | agree |
 | 96 AGL = 11 frames; 110 = 13 or 14; backstep at 112 = 8 or 9 | row 16 -> 11; rows 30-32 -> 13, 33-36 -> 14; rows 44 -> 8, 45-50 -> 9 | agree |
@@ -137,9 +137,9 @@ stamina cost into the builder.
 | Agility, not equip load, sets i-frames; equip load only changes distance | the ratio has no equip-load input, but load picks the animation: over 70 % the tired roll and tired backstep, over 120 % failed ones with no i-frame event (PC Scholar code and files). The tired roll 120030 has the normal roll's windows; its play speed falls with load (code). The tired backstep's window is later and shorter (last row) | partly: true of the ratio, not of the evasion |
 | Rolling with insufficient stamina reduces i-frames | new in retail: up to -50 % of the ratio, scaled by (cost - stamina) / cost | agree, and the code gives the size |
 | (not on the wiki) armour stat requirements | -30 to -50 % of the ratio when an armour piece's STR / DEX / INT / FTH requirement isn't met (demo -20 to -50 %) | game-only detail |
-| Item use multiplier changes only between 90 and 100 AGL | column +0x78: 0.975 / 0.97 up to row 10, rises from row 11 (AGL 91), 1.2 from row 20 (AGL 100) | agree (param only, use not traced) |
-| Weapon swap 120 % at 93 or less, 145 % at max | column +0x74: 1.2 through row 13 (AGL 93), 1.45 at row 99 | agree (param only) |
-| Guard raise 100 % at 89 and under, 150 % at max | column +0x7c: 1.0 through row 9 (AGL 89), 1.5 at row 99 | agree (param only) |
+| Item use multiplier changes only between 90 and 100 AGL | column +0x78: 0.975 / 0.97 up to row 10, rises from row 11 (AGL 91), 1.2 from row 20 (AGL 100) | agree. Used in PC Scholar's code (26 Dec 2026): the stat builder stores +0x78 at pparam +0xb8, and the item-use speed getter (`140381ab0`) reads it, then multiplies by 1.0 to 0.6 the faster you move; a missing-stats cut (`140380ca0`) applies on top |
+| Weapon swap 120 % at 93 or less, 145 % at max | column +0x74: 1.2 through row 13 (AGL 93), 1.45 at row 99 | agree (param). Live on PC Scholar, 27 Dec 2026: swaps were quicker at 120 AGL than at 88 or 99 (3 each); the exact factor wasn't worked out |
+| Guard raise 100 % at 89 and under, 150 % at max | column +0x7c: 1.0 through row 9 (AGL 89), 1.5 at row 99 | agree (param). Live on PC Scholar, 27 Dec 2026: a guard flag came on after 5 game frames (60 fps) at 120 AGL, 7 at 88 and 99 (3 each) |
 | Breakpoints described "at 60 frames per second" | the chart's counts are 30 fps game frames: 6 frames = 0.2 s at 85(a), 17 frames = the 0.567 s window | wording differs; the numbers are 30 fps frames |
 | Equipment that boosts Adaptability (Simpleton's Ring etc.) | the row is computed from effective attributes (base + an 11-value bonus array, clamped 1-99) | consistent; the bonus source wasn't traced to the ring (see [SL1: Large Club vs Old Knight Hammer](sl1-large-club-vs-old-knight-hammer.md#fourth-ring-simpletons-vs-royal-soldiers2-and-roll-i-frames-added-2026-11-01)) |
 | 70 % equip-load backsteps: same counts, starting at frame 10 instead of 5 | the count fits the same ratio; over 70 % the game plays 110051 / 110071 (0.333-0.667 s), not 110011 / 110031 (0.133-0.5 s). So the i-frames start at frame 11 and number `floor(10 x ratio)`, at most 10. Confirmed live on PC Scholar at 120 AGL and 75 % load, 23 Dec 2026: on all 10 backsteps they began on the same game frame as the 0.333 s event of that animation. The lower counts follow from the rule, not from a run. At exactly 120 AGL the game gives 9 (section 4b) | one frame later, and at most 10 |
@@ -176,6 +176,9 @@ are already off for that frame. Reaching the limit exactly counts, because the t
 | Last check | frame 15 ends at 15, past the limit: off | frame 17 ends at 17, exactly on the limit: off |
 | I-frames you get | 14 | 16 |
 | What is lost | the spare 0.1 | a whole frame |
+
+The look-ahead and the lost whole frame are the same check, not two effects. The look-ahead goes to the end of the current 30 fps
+animation frame, not one 60 fps game frame ahead. Each step runs between whole frames, but the limit itself isn't rounded.
 
 So the frame your limit falls in is always lost. With a fraction that looks like ordinary rounding down. With a whole number
 it looks as if a frame has gone missing.
@@ -215,6 +218,15 @@ it looks as if a frame has gone missing.
 - **Over 70 % load, other levels:** investments 1, 18, 25, 40 and 65 also land on a boundary, and the rule gives one frame
   fewer than `floor(10 x ratio)` there. Not run live.
 - Tool: `Research\DS2 Scholar PC\tools\timeact_step_sim.py`.
+
+### What the live counts can and can't show
+
+At most Agility levels the rule and plain rounding down give the same count, so those rolls can't tell the two apart. 120 AGL can: the
+limit is exactly 17, plain rounding down would give the roll 17 frames, and the game gives 16 by the rule at 30 fps. At 60 fps the roll at
+120 AGL has 31 game frames, the same as at 116 (both live), where one more whole frame would have made it 33.
+
+This isn't why the Buckler's parry has an extra frame. That comes from a window opening early
+([parries](frame-edge-rounding-survey.md#parries)).
 
 ## 4c. Breakpoints: why several Agility levels give the same count (24 Dec 2026)
 
@@ -282,16 +294,21 @@ Tool: `Research\DS2 Scholar PC\tools\timeact_step_sim.py breakpoints`.
 | Roll at 120 AGL: 31 game frames at 60 fps | yes | **yes**, PC Scholar |
 | Backstep at 120 AGL: 20, and 18 over 70 % load | yes | **yes**, PC Scholar |
 | Landing roll at 120 AGL: 23 | yes | not yet |
-| 116 to 119 AGL give the same roll as 120 | yes | not yet |
+| 116 to 119 AGL give the same roll as 120 | yes | 116: **yes** (31, 3 of 3); 117 to 119 not yet |
 | Every 30 fps count | yes | not yet; the community table agrees on 98 of 99 rows |
-| The other breakpoints | yes | not at real stat levels; the roll was checked at ratios 0, 0.25, 0.5, 0.75 and 1 |
+| The roll's 11 breakpoints, 85 to 116 AGL | yes | **yes**, PC Scholar at 60 fps, 27 Dec 2026: 3 rolls and 3 backsteps at each breakpoint, at the step before it and at 120 AGL (21 stat levels, 126 moves, about 6 % load, on-screen slow-down on), every count as predicted. The same at full speed at 85, 110 and 120 AGL (18 moves) |
 
 **Further testing is planned.** Dark Souls II is full of quirks, and another one could offset part of this or add to it. The
 counts above are how long the game's i-frame counter is up. Whether a hit lands also depends on the parts around it:
 
-- **A touch on the last protected frame may land on the next one.** In the 6 Nov logs, 2 of 12 hits did, while the hitbox was still
+- **A touch on the last protected frame can land on the next one.** In the 6 Nov logs, 2 of 12 hits did, while the hitbox was still
   there. Three more turned up in later logs (Sir Alonne, blade 0.23 to 0.91 m clear). Likely cause, read in code: when a contact ends, the game reports "still touching" for one more
-  update (`140bdd280`), and that is judged with the new update's i-frames. No test has isolated it. If it holds, a roll at 120 AGL is fully safe for about 30 game frames, not 31. That is a sum, not a measurement.
+  update (`140bdd280`), and that is judged with the new update's i-frames.
+  **Tested on its own on 27 Dec 2026** (L109; PC Scholar, one attack (Sir Alonne, 168000420), standing still, i-frames held on and dropped by a tool, about 60 fps): when the i-frames ended right after the blade's last touch it hit 10 times out of 10,
+  though the blade was already 48-80 cm clear. One game frame later, 0 out of 10. A second enemy, the Old Knight with the ultra greatsword, gave the same 10 of 10 and 0 of 10. So against an attack that is still out, the last protected game frame doesn't fully protect you: at
+  120 AGL that makes about 30 fully safe game frames out of 31. **Measured with real rolls the same day** (L120; PC Scholar, 120 AGL, about 6 % load,
+  about 60 fps, the same Old Knight attack, nothing writing the i-frames): the blade's last touch on i-frame 31 hit 10 times out of 10, on i-frame 30 0 out of 5, and on 25 to 29 0 out of 25. So 30 of the 31 are safe from an
+  attack that is still out: 15 in the community's 30 fps count.
 - **A near miss may cost more.** The physics engine keeps a contact until the shapes are 5 cm apart (code). If a held contact still hurts, a weapon that lingers
   within 5 cm could hit for as long as it stays there, plus one game frame. Not tested (L109 part C).
 - **Hitboxes have their own edges.** They can open early and stay one game frame longer than their event
@@ -300,7 +317,7 @@ counts above are how long the game's i-frame counter is up. Whether a hit lands 
   hits at the end of a roll were judged with the current update's i-frame counter.
 
 Planned: a video test where every i-frame can be counted on screen (L108), with 116 and 119 AGL
-against 120, then real hits around the last frame; late hits on their own (L109); and a true 30 fps run (L111).
+against 120; the exit margin (L109 part C); and a true 30 fps run (L111).
 
 ## 5. Files
 

@@ -48,9 +48,21 @@ percentage. **Best all-round: Lightning Hand Axe, two-handed.**
 ## Under requirement
 
 [PlayerLackOfStatsParam row 0](armour-requirement-penalties.md) (attack down 30-80 %; also slower wind-up / recovery, +30-50 % stamina). How the weapon
-shortfall feeds it is not traced. With penalty = 30 % + 50 % x worst fraction missing (the model used for the
+shortfall feeds it is read from the code (26 Dec 2026, PC Scholar 1.0.3.0):
+
+- **Shortfall** = the sum over STR, DEX, INT and FTH of max(0, 1 - stat / requirement), cut to 1 (`14034d3c0`). It's the
+  **sum**, not the worst stat. Two-handing halves the STR requirement, rounded down.
+- **Cut** = 30 % + 50 % x shortfall, on the whole weapon's attack: base, stat bonus and flat bonuses (`140391fe0` calls
+  `14038f6a0` with row 0 and the all-stats shortfall). Running short of stamina adds up to another 10 % (row 0's second pair).
+- The menu's number uses the same shortfall and row (`1402019f0`), but there the flat bonuses are added after the cut.
+- **The shortfall is stored, not worked out per swing** (`14034a980`). It's refreshed when a weapon slot, the grip or
+  armour changes, or when stats are applied again. A stat written into memory doesn't refresh it. That explains why
+  19 Nov saw the same cut at 1 and 10 points short, though it isn't proven: 10 short of 40 should be 42.5 %, not 31.25 %.
+
+Not run in the game since: L02. With penalty = 30 % + 50 % x worst fraction missing (the model used for the
 [Large Club](sl1-large-club-vs-old-knight-hammer.md#ps3-v100)), the best is Smelter Hammer at ~161 AR, below the Hand Axe and slower. Only a flat 30 % would change the
-answer (Fire Smelter Hammer ~395): one in-game look at the AR shown at SL1 would settle it.
+answer (Fire Smelter Hammer ~395), and the code rules that out. The ~161 stands: only STR is short on that hammer, and weapons short in
+two stats lose more than the model gave them, so they can't overtake it.
 
 ### Live check (PAUSED 2026-11-15 at the author's request, nothing measured yet)
 

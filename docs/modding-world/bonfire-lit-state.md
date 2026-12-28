@@ -7,7 +7,9 @@
 
 ## Summary
 
-- **The travel menu lists a bonfire when bit 0 of its level byte is set.** The byte is one byte per bonfire in the save's
+- **The travel menu lists a bonfire when bit 0 of its level byte is set**, and only such bonfires can be chosen. Once event
+  flag 201700 is on (Queen Nashandra's first talk), unlit ones are listed as "???" too [code, 27 Dec; not tried in the
+  game]. The byte is one byte per bonfire in the save's
   bonfire list, at entry +2. It is `(Ascetic cycles << 1) | lit`. A data write of 0 made three bonfires vanish from the
   menu and a write of 1 brought them back; no world flag was involved [live B22, code].
 - **`bonfire_lit_flag` is not the lit state.** It is the area's "boss beaten" world flag, shared by every bonfire of the
@@ -91,8 +93,10 @@ all of it, and none of the row's 15 fields is read for that.
 **The six dropped rows.** A save lists 77 of the game's 83 rows (79 of our 85). [data, checked 17 Nov] The six missing
 rows, 650 and 655 (`area_id` 90000000) and 62650 to 62653 (`area_id` 20620000), are exactly the rows whose
 `area_id` names a map with no folder in the game's `map` directory (`m90_00_00_00`, `m20_62_00_00`). They also have
-`icon_id` 0 and no instance row, so the data alone cannot say which property matters. The code says the check is a map
-lookup, which fits the map folders [code, inference]. A new row must name a real map. See
+`icon_id` 0 and no instance row, so the data alone cannot say which property matters. The code can: the map lookup is the
+only test the builder makes. It looks for the map id in the game's list of maps, whether or not that map is loaded, and
+never reads `icon_id` or looks for an instance row [code: `14017ec50`, `1403bf9b0`, `1403bcec0`]. A new row must name a
+real map. See
 [Adding a bonfire](adding-a-bonfire.md).
 
 ### Saving and loading
@@ -115,17 +119,23 @@ at level 0; if smaller, that saved slot is skipped (the bonfire is no longer in 
   new ones stay unlit [live B2 step 1, B55 step 5].
 - **The list must be sorted by id.** `FUN_14017f1c0` and `FUN_14017c110` binary-search it, and the loader's merge assumes
   it. Param rows are stored sorted by id, and our writer keeps them sorted (the installed param's 85 row ids read in
-  ascending order [data, 17 Nov]). A param written out of order is untested and would break lookups
-  [inference].
+  ascending order [data, 17 Nov]). The builder keeps the param's order and never sorts. With rows out of order, some
+  bonfires can't be found by id (they read as unlit and can't be lit), and the loader can skip a bonfire's saved state
+  because it only ever moves forward through the saved ids [code; not tried].
 - **The writer has no bounds check.** It loops over the count and the slot arrays hold 256. The game has 83 rows, so
-  nothing reaches the limit; a mod with more than 256 listed bonfires would overrun the save record [code,
-  inference]. Ids are u16, so ids of 65,535 and above are impossible.
+  nothing reaches the limit. With more than 256 listed bonfires, number 257 is written over the start of the next arrays:
+  its id lands on the lit bits of the first two bonfires, its lit bit on the first one's cycle and its cycle on the first
+  one's mask. The loader stops at 256, so the later ones always come back unlit [code; not tried]. Ids are u16, so ids of
+  65,535 and above are impossible.
 
 ### What lights a bonfire
 
 [code] The lit bit is set in one place, `FUN_14017e320`. Its only direct caller is the bonfire object's handler
-`FUN_1401caf50`: the player pressing the prompt. The other things that change the byte are the loader (restoring a save)
-and a memory write.
+`FUN_1401caf50`: the player pressing the prompt. The handler itself is reached one way, through the function that carries out
+a character's use of an object (`140451e50`, kind 13), and that one is called for your own character and for other
+players' [code; direct calls only]. The "touch OBJ" commands `1:131631` and `1:131632` take a different path, into the object's
+damage part (`1403f12a0`), and don't light a bonfire [code; not tried]. The other things that change the byte are the loader
+(restoring a save), a new playthrough (which puts them all out) and a memory write.
 
 [data] No event or talk script command lights a bonfire. The 53 `.edd` developer-name files of the debug copy name **325
 commands and 131 functions**. Exactly two names mention a bonfire, and both are functions that read:
@@ -144,10 +154,15 @@ player lights it by hand [live A5 part 2, B2 step 2].
 
 ### The travel menu
 
-[live B22] The menu follows the level byte alone. With three arena bonfires written to 0 the menu no longer listed them;
+[live B22] The menu follows the level byte. With three arena bonfires written to 0 the menu no longer listed them;
 after the Cheat Engine table wrote 1 they were listed and travel worked. A plain data write was enough: no game
 function was called. B22 only tried 0 and 1, so that the test is bit 0 rather than "non-zero" rests on the code: the
-writer, `FUN_14017c2a0` and the lit counter all use `byte & 1` [code]. We did not identify the menu's own reader.
+writer, `FUN_14017c2a0`, the lit counter and the menu's own readers all use `byte & 1` [code].
+
+The menu's readers (found 27 December) are `14017e050` for the areas and `14017ddd0` for the bonfires in one. Both skip the
+lit test while **event flag 201700** is on, the one Queen Nashandra's first talk sets. From then on an unlit bonfire is listed
+as "???", and choosing it only plays a sound (`1400d5170`) [code; not tried in the game]. B22 fits a save where that flag was
+off; we didn't note its state. One area shows 32 bonfires at most.
 
 The menu entry for a bonfire comes from its param row (`icon_id`, `menu_sort_id`) and its name; see
 [Adding a bonfire](adding-a-bonfire.md).
@@ -212,17 +227,21 @@ state. [live B2] Our two new rows carry 0 and were lit by hand.
 [code] The exe does read the field, in exactly one place we found: `FUN_14017dc90` (called from `+0x181eca`). It walks
 every entry whose row has the same `fog_door_id` as the bonfire asked about, reads `can_burn_effigy`, `can_burn_ascetic`
 and (when non-zero) `bonfire_lit_flag`, and calls `FUN_14017f090`. That compares each bonfire's cycle with numbers
-looked up through `Unk10` and `Unk11`. So it is part of a rule about burning items, not about the list or the menu
-[inference: an Ascetic or Effigy gate; what it allows is unknown]. A bonfire row with flag 0 is skipped by that loop.
+looked up through `Unk10` and `Unk11`. So it is part of a rule about burning items, not about the list or the menu.
+[code, 26 Dec] `Unk10` and `Unk11` are numbers of script global variables, and the cycle has to be below both (0 = not
+used). One such variable is set to the bonfire's cycle + 1 after an event flag, so it reads as "boss beaten at this
+cycle". The function says yes when a bonfire of the group has `can_burn_effigy`, and no when one that takes Ascetics
+hasn't had its boss beaten at the current cycle, so it looks like the Effigy check. A bonfire row with flag 0 is skipped by that loop.
 
 ### The second level byte
 
-[code] `FUN_14017e890` sets manager +0x44 from a virtual call on a global object (`FUN_1405135f0`, whose meaning we did
-not identify) and clears every entry's +3 byte. Every level reader adds +0x44 to the offset: `FUN_14017c2a0`,
+[code] `FUN_14017e890` sets manager +0x44 to 1 when you're in another player's world (`FUN_1405135f0`) and to 0 otherwise,
+and clears every entry's +3 byte. Every level reader adds +0x44 to the offset: `FUN_14017c2a0`,
 `FUN_14017c1f0`, `FUN_14017e320`, the lit counter and `FUN_14017f090`. With +0x44 = 0 they read the byte at +2; with 1,
-the byte at +3. The save writer always reads +2. So there is a second, unsaved level byte that the game uses in some other
-mode, perhaps an online session [inference]. All our tests were offline and read and wrote +2. If a write to +2 ever
-seems to do nothing, check manager +0x44 first [untested].
+the byte at +3. The save writer always reads +2. The second byte holds the **host's** bonfires: when you join, the host's game
+sends their lit bits and cycles and `14017ea40` stores them at +3. So in another player's world the game uses their bonfire
+levels, and yours are neither used nor saved over. All our tests were offline and read and wrote +2. If a write to +2 ever
+seems to do nothing, check manager +0x44 first [code; not tried].
 
 ### Read the list from outside the game
 
@@ -328,7 +347,8 @@ patcher (the same trust cost as any tool of ours), and the `bonfire_lit_flag` va
 
 | Claim | How we know | Test or source |
 |---|---|---|
-| The travel menu follows the level byte alone | Three bonfires written to 0 left the menu; the table wrote 1 and they returned; no flag or game call | live B22 |
+| The travel menu follows the level byte | Three bonfires written to 0 left the menu; the table wrote 1 and they returned; no flag or game call | live B22 |
+| With flag 201700 on, unlit bonfires are listed as "???" and can't be chosen | Both list builders skip the lit test; the window refuses an entry whose lit byte is 0 | code `14017e050`, `14017ddd0`, `1400d5170`, `1400d5800`, 27 Dec; not tried in the game |
 | Bit 0 is the lit bit; bits 1-7 the cycle | Writer, `FUN_14017c2a0`, `FUN_14017c1f0` and the loader all split the byte this way | code `+0x17e540`, `+0x17c2a0`, `+0x17c1f0`, `+0x17eb10` |
 | Count is a u32 | The constructor writes four bytes; +0x2C read 1.8 live | code `FUN_14017daa0`; live B2 side find |
 | Entries are 0x18 bytes; id u16 at +0, level at +2, row pointer at +8, mask at +0x10 | Builder and writer | code `FUN_14017ec50`, `FUN_14017e540` |
@@ -336,7 +356,7 @@ patcher (the same trust cost as any tool of ours), and the `bonfire_lit_flag` va
 | A new character lists all 77 rows at level 0 | Watcher read the list before any lighting | live B23 |
 | The save restores by id; 256 slots | Merge loop; array spacing 0x200 / 0x100 / 0x100 / 0x800 | code `FUN_14017eb10`, `FUN_14017e540` |
 | Lookups binary-search a u16 id | Two search functions; ids 0 and 0xFFFF refused | code `FUN_14017f1c0`, `FUN_14017c110` |
-| Six rows are dropped | They are the rows with `icon_id` 0, no instance row and a map with no folder; the check is a map lookup | data 17 Nov; code `FUN_1403bf9b0` |
+| Six rows are dropped | Their maps aren't in the game's list; the builder tests nothing else | data 17 Nov; code `FUN_1403bf9b0` |
 | `bonfire_lit_flag` is an area boss-beaten flag | Values equal `map_clear_global_event_flag`; Majula's script reads them | data; findings 5 Nov |
 | A bonfire with flag 0 works with the byte alone | Dragon Aerie and Shrine Entrance; our two new bonfires | live A5, B2 |
 | No script command lights a bonfire | 325 command and 131 function names; only two bonfire names, both readers; one direct caller of the lighting function | data 17 Nov; code `+0x17e320` |
@@ -346,7 +366,7 @@ patcher (the same trust cost as any tool of ours), and the `bonfire_lit_flag` va
 | The cycle is `byte >> 1` and feeds an intensity total | `FUN_14005ba50` and the comparison functions near `+0x4112f0` | code |
 | Only the bonfire object's handler lights a bonfire in code | One direct caller of `FUN_14017e320`; it checks the lit bit first | code `+0x1cb00b`, `FUN_14017e6f0` |
 | The table lit 38 on a real save | Watcher read-back of 79 entries | live B55 step 5 (16 Nov) |
-| A second level byte exists (+3, chosen by manager +0x44) | Readers add +0x44; the writer ignores it | code; purpose inference |
+| A second level byte exists (+3, chosen by manager +0x44) | Readers add +0x44; the writer ignores it. It holds the host's bonfires while you're in their world | code `14017e890`, `14017ea40` |
 | The respawn builder needs Majula or 2650 lit | Reads the lit bit of 4650 and 2650 | code `FUN_140184660`; see Respawn-Point |
 
 ## Tools
@@ -366,18 +386,16 @@ patcher (the same trust cost as any tool of ours), and the `bonfire_lit_flag` va
 - **Which half does intensity read, and what does a real Ascetic write?** Write 2, 3, 4 and 5 to one lit bonfire, read
   the boss's HP and the menu each time, then burn a real Ascetic and read the byte. This would settle the "level 3 =
   NG+2" wording [untested].
-- **What is manager +0x44, and when is it 1?** [untested] Is the +3 byte an online-session level?
+- **What is manager +0x44, and when is it 1?** Answered 27 Dec 2026: 1 in another player's world. See above.
 - **Does a mod-added bonfire's lit state survive quit and reload?** The loader restores by id, so it should, but no test
   logged it. A new character's list with the mod, a menu trip to a mod bonfire and an Ascetic there are also unplayed
   (see [Adding a bonfire](adding-a-bonfire.md)) [untested].
-- **Which of the three or four properties drops a row** (map unknown, `icon_id` 0, no instance row)? Add a row with a
-  real map but `icon_id` 0 and read the list [untested].
-- **Does touching a bonfire object light it?** Commands `1:131631` and `1:131632` (【OBJ】OBJをタッチする, "touch OBJ") on
-  a bonfire at load might reach the object handler and light the bonfire of the map you are in. No FromSoftware script
-  uses them. A brand-new save would still start with none lit. Left untested by choice [untested]. Object state requests
-  failed for other objects (see [Map object states](../modding-scripts/map-object-states.md)).
-- **What are the mask bits, `Unk10` and `Unk11`?** And does the `fog_door_id` loop gate Ascetics or Effigies? [untested]
-- **Order and size.** What happens to a param with rows out of id order, or more than 256 rows? [untested]
+- **Which property drops a row?** Answered 27 Dec 2026 from the code: only a map the game doesn't list.
+- **Does touching a bonfire object light it?** By the code, no (27 Dec 2026, "What lights a bonfire" above). No FromSoftware
+  script uses the two touch commands, and we haven't tried them.
+- **What are the mask bits?** (`Unk10` and `Unk11` are answered above, 26 Dec.) The `fog_door_id` loop looks like the
+  Effigy check from the code [untested].
+- **Order and size** (rows out of id order, or more than 256). Read from the code on 27 Dec 2026; see "Saving and loading".
 
 ## Related pages
 

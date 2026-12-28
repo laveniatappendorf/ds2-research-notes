@@ -53,7 +53,7 @@ address) and file offsets. Each string is read from one place in the first `.tex
 
 | String | UTF-16 file offset | RVA | Read at (RVA) | How it is used |
 |---|---|---|---|---|
-| `SaveData` | 0x10D92C0 | +0x10DA4C0 | +0x2E6FBE | stored, length 8, into a wide-string member of an object. Its role was not traced. |
+| `SaveData` | 0x10D92C0 | +0x10DA4C0 | +0x2E6FBE | stored on the save manager and given to every save job as its name, with the number 0 (`140a89eb0`). A search of the save library's code (`140a84000` to `140a98000`) found nothing that reads it, so it doesn't look like part of the file name. |
 | `DS2SOFS` | 0x10D92D8 | +0x10DA4D8 | +0x2E8249 | handed to a wide-string helper (+0xA88130) as a NUL-terminated string, with no length argument |
 | `%s%04d` | 0x11B4EF8 | +0x11B60F8 | +0xA8D340 | a format: a string plus a number read from a field of the object (+0x38). The number would be the `0000` [inference]. |
 | `.sl2` | 0x11B4438 | +0x11B5638 | +0xA8739E | appended with an explicit length of 4 to another wide-string member |
@@ -74,6 +74,13 @@ What this tells a modder:
 
 This page gives no patch recipe for this string: the experiment (B35) is on hold and was never run. The tool,
 `tools/savefile.py`, is described under Tools.
+
+### What a save writes [code]
+
+Each slot has two parts in the file: your character, and your world (spawns, enemies, event flags with the bonfires, map objects). A save during play
+writes both, with one exception: **while a boss fight is counted, the world part is skipped** (`1402e78c0`). So a flag a script sets during a
+fight only reaches the file with the first save after it. If the game closed mid-fight, the file would hold the newer character next to the
+older world. Not tried in the game.
 
 ### What a modded install writes into any character that loads
 
@@ -109,7 +116,8 @@ loaded without the mod can also name rows the game lacks: a respawn record can n
 nearest case we saw: a record of kind 1 ("event location") that held a bonfire id, a row the map does not have, put every
 respawn at the map's origin, in the void [live, 4 Nov death loop]. Our arrival rows (EventLocation 9907xx) do not exist
 in the unmodded game, so a kind-1 record naming one would most likely behave the same [inference]. A kind-0 record
-naming a mod-only bonfire was never tried [untested]. See [The respawn point](../modding-world/respawn-point.md) and
+naming a mod-only bonfire was never tried; by the code a death ends in the same void, and a Darksign, Bone or Feather goes to
+Things Betwixt [code]. See [The respawn point](../modding-world/respawn-point.md) and
 [Adding a new bonfire](../modding-world/adding-a-bonfire.md#the-saves-and-uninstall-risk).
 
 ### Keep a modded and a normal save apart by swapping files (any mod)
@@ -254,7 +262,7 @@ The Mod Engine option would have cost players nothing, and it failed on the firs
   0.2.0a2 build was not tested with the option on [untested].
 - **What does a normal character look like after one load of a modded map?** Snapshot the event flags of a copy of a
   normal save before and after, to turn the code-read examples into data [untested].
-- **A save that last rested at a mod-only bonfire, loaded without the mod (kind 0).** Never tried [untested].
+- **A save that last rested at a mod-only bonfire, loaded without the mod (kind 0).** Read from the code only (27 December 2026); never tried.
 - **Does the game write `DS2SOFS0000.sl2.bak` on a schedule?** The folder had none on 17 November.
 - **A launcher script that swaps files (option d)** would need a safe way to recover from a crash [untested idea].
 - **Does swapping the files back after removing a mod work end to end?** Not run [untested].

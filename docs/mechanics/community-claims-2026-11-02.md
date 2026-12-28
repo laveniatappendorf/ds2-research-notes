@@ -6,7 +6,7 @@
 The author asked whether seven commonly repeated DS2 claims hold up. Checked against PC Scholar (exe 1.0.3.0, regulation
 2.02) params, SpEffect*.emevd scripts, the player TAE and the exe code (headless Ghidra `script.cmd` with DecompRange /
 FuncAt, plus capstone scans). Nothing was tested live. Verdicts: 1 true but not specific to guard breaks, 2 true,
-3 mostly false, 4 plausible / not traced, 5 true, 6 plausible (data fits the known explanation), 7 effect real,
+3 mostly false, 4 plausible / not traced, 5 true, 6 true by the code (26 Dec 2026, not measured live), 7 effect real,
 footstep link unproven.
 
 ## 1. Guard break "disables poise" (Gank Squad's Varg stunlocked)
@@ -28,8 +28,14 @@ The code explains the stunlock, but it is how every poise break works, not somet
   the stagger finds poise at 0 and staggers again. Leave a gap and poise comes back full at once.
 - Gank Squad rows: Varg 863000 poise 220, Cerah 862000 66, Graverobber 864000 99. All three regen 0.33. Most enemies
   have poise 0 and regen 1.47.
-- Not traced: whether the guard-break reaction itself zeroes poise. FUN_140134eb0 deals a full-max poise hit when hit
-  record byte +0xa6 is set (and +0x640 is non-zero), which is a candidate, but it isn't identified.
+- **Does a guard break zero poise? Not by itself, as far as the code shows** (26 Dec 2026, PC Scholar 1.0.3.0). Current
+  poise is chr +0x218. A byte search of the poise code for writes to it, and the callers of each, found:
+  - poise damage from a hit (140145970), called from three places in the hit code, none of them the guard break;
+  - the refill and the regeneration, which only raise it or cap it at the maximum;
+  - a reset to full when max poise changes, or when a player's gear first loads.
+  - One of the three hit callers (FUN_140134eb0) takes the whole of max poise when hit record byte +0xa6 is set and
+    status +0x640 is up. What sets that byte wasn't identified, so it isn't ruled out as a guard-break case. A write
+    through a copied pointer elsewhere wouldn't have been found.
 
 ## 2. Left-hand attacks cost more stamina and deal less damage: TRUE for nearly every weapon
 
@@ -60,14 +66,16 @@ The code explains the stunlock, but it is how every poise break works, not somet
   | Dried Root | 1000 | 500 | 0 |
 
 - The "3000 HP" figure matches only abnormal-state event 901000 (3000 HP over 1 s), which is not the root.
-- The last byte splits the items into lifegems / Estus = 1 and Mushroom / Root = 0. Its meaning (stop at full HP?
-  cancel on hit?) was not found: the heal code sits in SpEffectEach_Heal / SpEffectGroup_Common<Heal,4>
-  (vtables 0x1410ce900 / 0x1410cec68), and the tick itself wasn't reached. Even if it does mean "keeps ticking at
-  full HP", the Mushroom shares it, so "the only one" is wrong.
+- **The last byte means "end at full HP"** (26 Dec 2026, code, not tested in the game). With 1, the heal ends as soon as HP reaches the cap
+  (`14014b810`, on the SpEffectEach_HealSub records that `14022b0e0` makes). With 0 it runs its full time, whatever your HP.
+  - So **the Dried Root does keep going at full HP, but it isn't the only one.** The Elizabeth Mushroom, Replenishment, Resplendent Life and Bountiful
+    Sunlight have 0 as well. Lifegems and Estus have 1.
+  - The code tests HP against `+0x174`, the HP cap. In our one live reading that was above the current maximum (797 against 598). When it is, HP can't
+    reach it, so a lifegem should keep running too.
 - Stacking: Fextralife says the root doesn't stack with itself. The heal group keeps per-type counts (ItemParam
   `item_sp_effect_type`: lifegems 1, Mushroom / Root 2). Even stacked, 2 HP/s can't carry a hard fight.
 
-## 4. Fire-infused bow + plain arrows light oil: PLAUSIBLE, NOT TRACED
+## 4. Fire-infused bow + plain arrows light oil: LIKELY TRUE (the tar side is read, the arrow side isn't)
 
 - The "oil" in DS2 is tar:
   - MapObjectParam 9113 floor tar, 9123 scorched tar, 9250 scattered tar, 3001 tar pot, 3007 oil pot.
@@ -75,9 +83,19 @@ The code explains the stunlock, but it is how every poise break works, not somet
   - GroundMaterial 100-109 oil, including the "Butcher room" oil-flame trap 200014050.
 - Arrow hits carry the bow's elemental AR (Radai's ranged formula, eAR term), so a fire bow's plain arrows deal fire
   damage.
-- The tar ignition test is in code and was not found. Community reports (Steam) say fire bows set off flame barrels
-  without fire arrows.
-- A live test would settle it.
+- **What lights tar: any hit with fire damage above 0** (26 Dec 2026, PC Scholar 1.0.3.0, code and prefab files).
+  - When an object is hit, the game turns the hit's values into yes / no flags, one per element (1403ee840), and sends
+    them to the object's script as message 3001 (1401d4960). It doesn't look at which weapon or ammunition was used.
+  - Floor tar (`o00_9113.pfbbin`), scattered tar (9250) and the general flame barrel (2240) each have one handler for
+    message 3001 and one use of condition 2006. That condition returns the fire flag (1404e5410).
+  - Their state names agree: 9250 is 床タール表示（火で燃える）, "floor tar shown (burns with fire)", and 9113 has
+    破壊中（燃えるタール）, "breaking (burning tar)". The barrel has 爆発 "explosion" and 通常破壊 "normal break".
+  - The amount of fire damage doesn't matter for the flag. The attack also has to be able to hit objects at all (damage
+    row +0x40 bit 0x80).
+- **Still a prediction:** that a plain arrow from a fire bow carries fire damage. That rests on the community's ranged
+  formula above, not on our own reading of how arrow damage is filled in. Community reports (Steam) say fire bows set off
+  flame barrels without fire arrows, which fits.
+- To settle it: shoot tar or a flame barrel with a fire-infused bow and wood arrows, then with the same bow uninfused.
 
 ## 5. Higher frame rates wore weapons out faster, fixed May 2015: TRUE
 
@@ -98,7 +116,30 @@ function by function with relocated addresses masked:
   game. 1.10 and 1.11 can both be run for a live test.
 - **Not the i-frame rounding.** That is the animation step (`1404e4e20`), which was the same before launch and is still there in Scholar.
 
-## 6. Ripostes deal more damage at 60 fps than at 30 fps: PLAUSIBLE (data fits the explanation)
+## 6. Ripostes deal more damage at 60 fps than at 30 fps: TRUE BY THE CODE (not measured live)
+
+**26 Dec 2026, code and data (PC Scholar 1.0.3.0).** Every critical damages twice at a steady 30 fps. At 60 fps many damage three times.
+
+- **Damage tick.** Type 2201 is the damage event: `1403269e0` raises a flag, and `14015c2d0` applies the damage once and lowers it.
+- **Why three.** The game tests events in whole 30 fps animation frames, so at 60 fps it tests each one twice. Each animation track remembers only the last event it
+  ran. When both damage windows fall in the same animation frame, the second test takes them for new events and damages again.
+- **Which ones.** It depends on how the window times round. Simulated at 60 fps and normal clip speed:
+
+  | Player animation family | Backstab | Guard break | Riposte |
+  |---|---|---|---|
+  | 20 (Claws, Fists) | 3 | 3 | 3 |
+  | 21 (Daggers, Thrusting Swords, Twinblades, Whips) | 2 | 3 | 3 |
+  | 25 (Spears, Lances, Halberds) | 3 | 3 | 2 |
+  | 29 (Straight Swords, Greatswords, Curved Swords, Katanas) | 2 | 2 | 3 |
+  | 32 (Ultra Greatswords, Curved Greatswords, Reapers) | 3 | 2 | 3 |
+  | 36 (Axes, Greataxes, Hammers, Great Hammers) | 3 | 3 | 2 |
+
+  A few weapons use another class's family. Between 30 and 60 fps, those marked 3 give 2 or 3 depending on the moment.
+- **Enemy grabs hardly change.** The same rule over every enemy animation file (`ticks_sim.py enemies`, 164 grab damage event tracks in 85 files) gives a different count
+  for only two: one grab each of the Undead Aberration (c1410, animation 65151020) and the Undead Supplicant (c1470, 65121020), 3 at 60 fps and 2 at 30.
+- **Not checked:** the count in the game (L24 d), and whether a backstab's slower start-up speed reaches the damage, which could make a fourth tick possible.
+
+The first look, from 2 November:
 
 - [Radai's guide](damage-formula-radai.md) (findings\damage-formula-radai.txt): every critical TAE has two damage events. Above 30 fps they can
   overlap for a frame, giving 3 ticks instead of 2 (his 60 fps table: ripostes 3 ticks for daggers / straight swords /
@@ -106,7 +147,7 @@ function by function with relocated addresses masked:
 - Player TAE c000100_pl.tae has 38 critical animations (xx0103xx, 6 weapon families). Each has two type-2201 events
   whose windows touch exactly, for example 20010300 at 0.8333-0.9333 and 0.9333-1.0333 s. That is the setup the
   overlap needs.
-  - Type 2201 = damage tick is my reading, not proven.
+  - Type 2201 = damage tick (confirmed in code on 26 Dec 2026).
   - The tick counts weren't measured live.
 
 ## 7. Wet footsteps show the lightning-down / fire-up effect: EFFECT REAL, FOOTSTEP LINK NOT PROVEN
@@ -125,6 +166,7 @@ function by function with relocated addresses masked:
   - Ground-material splash sfx: GroundMaterialParam Unk09 -> FootEffectWaterSfxParam 10 / 30 / 40 / 50.
   - Footprint decals: DecalParam 900003 "Footprint (Water) _Test".
 - Whether the footprints end exactly when 900800 ends is not shown. The script's 300 s timer hints the effect may
-  outlast the footprints, unless the controller removes it as wetness reaches 0 (the apply call
-  thunk_FUN_141afbc6d is in protected code).
+  outlast the footprints. The apply call (14014bf90, body in protected code) has since been read (26 Dec 2026): it never
+  removes the effect when the wetness level drops. The wet state counts down by itself, 300 s x the level it was given,
+  and the fire and lightning changes end when it does. [code]
 - Live test: walk out of water, then check 900800 against the footprints.

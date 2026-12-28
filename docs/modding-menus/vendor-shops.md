@@ -30,14 +30,14 @@ Offsets are from the project's param reader. The names are its names; fields cal
 | Field | Offset | Notes |
 |---|---|---|
 | `item_id` | +0 | the item (ItemParam id) |
-| `Unk00` | +4 | meaning unknown. Values in the game: 10 (593 rows), 500 (85), 50, 6000, 100, 1000. **Not** the item's base price (equal on 9 of 691 rows) [data] |
+| `Unk00` | +4 | probably not used: none of the shop's own code that reads the row reads this field (searched `1401a5000` to `1401be000`, 27 Dec) [code]. Values in the game: 10 (593 rows), 500 (85), 50, 6000, 100, 1000. Every value other than 10 is on a row of four blocks: 7540 (Melentia, 66 rows), 7610 (24), 7640 (1) and 7720 (8) [data]. **Not** the item's base price (equal on 9 of 691 rows) [data] |
 | `enable_flag` | +8 | -1 = always; else the row shows only while this flag is ON [data, live B30] |
 | `disable_flag` | +12 | -1 = never; else the row is hidden while this flag is ON [data, live B30] |
 | `material_id` | +16 | an item the purchase uses up. Non-zero only on the Straid / Ornifex Trade rows (the boss soul) [data] |
-| `duplicate_item_id` | +20 | FromSoftware sets it to the item's own id on 6 rows. Meaning untested; our rows use 0 [data] |
-| `Unk01` | +24 | 0 on all but four rows |
-| `price_rate` | +28 (f32) | multiplier on the item's `base_price` (ItemParam) [inference from the mod's price maths, live B31] |
-| `quantity` | +32 | stock; 255 is what FromSoftware's always-in-stock rows use [data] |
+| `duplicate_item_id` | +20 | the row is hidden while you already have this item (`1401b9cb0`) [code]. FromSoftware sets it to the item's own id on 6 rows: the Ladder Miniature (two rows) and the four carvings [data]. Our rows use 0 |
+| `Unk01` | +24 | 0 except on 14 rows, 72110001 to 72110105, where it counts 1 to 8 and 20 to 25 [data]. The shop list code doesn't read it [code] |
+| `price_rate` | +28 (f32) | multiplier on the item's `base_price` (ItemParam), rounded down (`1401adbb0`) [code; live B31] |
+| `quantity` | +32 | stock, read as a signed byte: 1 to 127 run out, 128 to 255 count as below 0 and never do [code]. 255 is what FromSoftware's always-in-stock rows use [data] |
 
 **`NpcEventParam`**: 48-byte rows, 73 in the game. One row is one menu an NPC can open; an NPC may have several (the
 talk script picks which row to open by state).
@@ -56,6 +56,11 @@ opens it [data]; it is not evidence that a shop can show 501 items (B28).
 
 ### What the 64 cap counts
 
+**Where it comes from** (read in the exe, 27 December 2026): the shop window's list has exactly 64 fixed slots, 0x28 bytes each
+(`1401b9a40`). Filling it (`1401b9cb0`) goes through the row range in id order. It leaves out rows hidden by a flag or by
+`duplicate_item_id` first, and stops when no slot is free. So hidden rows don't count, and a sold-out row still does. Buy and
+Trade lists are both filled by this one list, so a Trade list has the same limit. [code]
+
 - **A shop shows only the first 64 rows of its range** [live B28]. Lenigrast had 229 rows in one range and stopped
   inside the weapons: swords were there, hammers and the materials at the end were not. Gilligan (111 rows),
   Maughlin (435) and Melentia (102) were all cut at 64 as well. The tester counted the window as 7 rows of 9 plus 1.
@@ -66,10 +71,9 @@ opens it [data]; it is not evidence that a shop can show 501 items (B28).
 - **Rows hidden by a flag do not count.** The mod's vendors keep every item in one range (Maughlin: 435 rows) and
   show 64 or fewer at a time by flags. Maughlin's seven pages, the last starting at the 375th row of the range, all
   worked [live B30]. So the game filters by flag first and then cuts at 64 [inference from B28 + B30].
-- **Nothing about the limit is read from the exe yet.** The number is the observed one. FromSoftware's own Trade
-  lists hold 55, 60 and 60 rows [data], which fits a 64 cap but proves nothing.
+- FromSoftware's own Trade lists hold 55, 60 and 60 rows [data], all under the cap.
 - The mod keeps every Buy page at 64 rows or fewer, and also holds each Trade list to 64 by build rule
-  (`tools/shops.py`, `PAGE = 64`). The Trade list's own cap is untested. Two pages in the final build hold exactly
+  (`tools/shops.py`, `PAGE = 64`). The Trade list has the same cap by the code, not tried in the game. Two pages in the final build hold exactly
   64 rows (Maughlin page 1, Melentia page 1) [data]; no test counted their last row [untested].
 
 ### Flag pages
@@ -126,9 +130,15 @@ ring family), most-needed first, so a page name stays short. Window width limits
 - **The quantity picker needs a price.** At `price_rate` 0 Chloanne's titanite bought one at a time, with no
   up / right control, although her row matched FromSoftware's byte for byte except for the price [live B30, B31].
   The fix is a nominal price on the 117 items with `max_held_count` > 1 and a base price: `price_rate` = 1.5 /
-  `base_price`, about 1 soul each. Weapons, armour, rings and spells stay at 0 [live B31]. Why price 0 removes the picker
-  is not known [inference: the picker's maximum comes from souls ÷ price].
-- **Quantity 255** is FromSoftware's "always in stock" [data]. Buying 10 or more in one purchase worked [live B31].
+  `base_price`, about 1 soul each. Weapons, armour, rings and spells stay at 0 [live B31]. Price 0 removes the picker because its
+  maximum is your souls divided by the price, and the game uses 1 instead when the price is 0, to avoid dividing by it (`1400afa30`). A
+  maximum below 2 shows no picker (`1400af3a0`). The other limits on it are room for the item, the stock left, materials and 999. [code]
+- **Quantity 255** is FromSoftware's "always in stock" [data]. It never runs out: the purchase code doesn't record sales from
+  a row below 0 (`1401b9b30`). [code] Buying 10 or more in one purchase worked [live B31].
+- **Limited stock is remembered in the save** as a list of shop row id and number sold (`1401b9b30`). There's room for 500
+  rows, but the counter is a single byte. By the code, buying from a 256th limited row would send it back to 0, and the shops
+  would forget every sale. The game has 315 limited rows in all, so it might be possible in one playthrough. Nobody has
+  tried it. [code] [untested]
   We never tried to exhaust it [untested].
 
 ### Trade lists
@@ -237,7 +247,7 @@ This is a recipe for a free shop of any size on one vendor. `tools/shops.py` is 
 | Test | What happened | Why / lesson |
 |---|---|---|
 | B28 | A 229-row Lenigrast list, and Gilligan, Maughlin and Melentia, were cut at 64 items. The materials at the end of Lenigrast's list were missing, so no upgrades or respec could be tried | The cap (see above). The 501-row debug row is no evidence of a bigger list |
-| B29 | Pages as extra `NpcEventParam` rows (menu row id + 100 per page, each with its own range, switched from Talk) showed the **same items** on every page | Opening another row mid-conversation did not change the stock. Cause unknown. FromSoftware gives all of an NPC's rows the same Buy range and varies stock with flags |
+| B29 | Pages as extra `NpcEventParam` rows (menu row id + 100 per page, each with its own range, switched from Talk) showed the **same items** on every page | Opening another row mid-conversation did not change the stock. Likely cause, from the code: the window copies its menu row when it's made (`1400c5640`), and opening again before it has closed reuses the same window (`1400c4490`) [inference]. The stock itself is read each time you pick Buy, so flags do work. FromSoftware gives all of an NPC's rows the same Buy range and varies stock with flags |
 | B30 | Flag pages passed. But Chloanne's items bought one at a time, with no quantity picker | Price 0 removes the picker. Fixed in B31 |
 | B30 | Respec failed; Lenigrast could not infuse | Menu-option bits, not shop stock. See [NPC menus](npc-menus.md) |
 | B31 | Fixed: stackables at ~1 soul show the picker; infuse and respec pass | `price_rate` = 1.5 / `base_price` |
@@ -267,7 +277,8 @@ More notes:
 | A new `NpcEventParam` buy bit plus range gives a new shop (Saulden) | live | B28 |
 | One menu row per page shows the same stock on every page | live (fail) | B29 |
 | Flag pages (one range; enable / disable flags; Talk flips and reopens) work on every vendor | live | B30 |
-| Hidden (flag-off) rows do not count towards 64 | inferred from B28 + B30 | B28, B30 |
+| Hidden (flag-off) rows do not count towards 64 | code (`1401b9cb0`), and it fits B28 + B30 | 27 Dec; B28, B30 |
+| The 64 is a fixed number of slots, shared by Buy and Trade lists | code (`1401b9a40`) | 27 Dec |
 | Price 0 removes the quantity picker; ~1 soul restores it | live | B30, B31 |
 | Chloanne, Shalquoir and Lenigrast's flags and ranges as listed | installed params read back | data, `tools/shops.py` |
 | Trade list = `Unk00` bit 128 + `shopLineupParamId` .. `Unk15`; free with `material_id` 0 and price 0 | live; Straid / Ornifex rows read | B32, data |
@@ -289,18 +300,19 @@ More notes:
 
 ## Open questions
 
-- **Where does 64 come from?** Not looked for in the exe. Does the Trade list share the cap?
 - **Direct test of "hidden rows do not count".** A range of 80 rows where 70 are visible at once would confirm that
-  the 65th visible row is the one that goes. B28 (all visible) and B30 (pages) together imply it.
+  the 65th visible row is the one that goes. The code says so, and B28 and B30 fit it.
 - **Why did B29's other-row pages show the same stock?** FromSoftware's Ornifex has two menu rows whose Trade
-  ranges differ (77601000 and 77602000), so at least the Trade range is read per row. Is the Buy range cached per NPC
-  or per conversation? Untested.
-- **Can a Trade list be paged by flags?** Its rows have flags in FromSoftware's data, so probably. Untested.
+  ranges differ (77601000 and 77602000), so at least the Trade range is read per row. By the code, the window keeps the row it was
+  made with until it has closed (see B29 in the table above). Waiting for the window to close before opening the other row should settle it. Untested.
+- **Can a Trade list be paged by flags?** By the code, yes: it's filled by the same function. Untested.
 - **A price the picker likes that rounds to 0.** The picker needs a non-zero price; is `price_rate` tiny but non-zero
   enough? Untested.
-- **Exhausting 255.** Does the stock fall at all? Does a weapon at quantity 255 stack in the bag (every weapon takes
-  its own slot, a design estimate)?
-- **What `Unk00` (ShopLineupParam), `Unk01` and `duplicate_item_id` do.**
+- **A weapon at quantity 255.** Does it stack in the bag (every weapon takes its own slot, a design estimate)?
+- **What `Unk00` (ShopLineupParam) and `Unk01` do.** The shop's list code reads neither. A search of the whole exe for reads
+  through the place the game keeps the current shop row found the other columns but not these two. It doesn't follow a
+  row passed on to another function, so they're "no reader found", not proven unused [code]. Changing one in a test shop would
+  settle what a player sees.
 - **The last row of a 64-row page** (Maughlin page 1, Melentia page 1): check by eye.
 
 ## Related pages

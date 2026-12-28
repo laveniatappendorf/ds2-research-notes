@@ -136,4 +136,9 @@ predicate's meaning), `FUN_140412570` (bonfire intensity).
 - Item Discovery is not modelled here, and every percentage is the raw `chance_lot_N` value. That isn't always the chance per
   kill: tables that roll three times drop their items about three times as often (Gyrm Warrior weapons 3 % -> 8.7 %). The chance
   per kill is in `weapon-drop-rates.xlsx`.
-- Whether a guest's roll is also reported to the host, or stays purely client-side, was not traced.
+- **A guest's drop roll isn't sent to the host by the code that makes the drop** (26 Dec 2026, code, PC Scholar 1.0.3.0).
+  - The death handler (`140161e10`) rolls the drop on the machine it runs on (`14016dd70`). `1401e39e0` then puts the item in
+    the world. That function can send an item to other players, but only for item kinds 2 and 3. An enemy's drop is made
+    as kind 1.
+  - The result is also saved in that machine's own record of the enemy (`14040f890`). Whether that record is ever sent
+    wasn't read, and nothing here was watched in game.

@@ -84,7 +84,7 @@ same watcher the Pursuer note reads (section 9).
   seconds) has passed in a link, and while he isn't blade-dashing (`f5013`):
   - you're more than 10 m away (`f7001`, 目標との距離);
   - you're more than 90° round from his front (`f7002`);
-  - you're in target state 7, 13 or 14 (`f5050`; values not decoded);
+  - you're in target state 7, 13 or 14 (`f5050`): down after a knockdown, held in a grab, or holding someone in one;
   - he isn't on the navmesh (`f5643`).
 - **Attack failed** (`f5010`, 攻撃失敗を取得) also cancels. What counts as a failure wasn't decoded.
 - **A stagger** interrupts the animation. That's the engine's hit reaction, not a line in his script. For him it
@@ -108,20 +108,25 @@ combo routine and watcher, and the spacing routine. Return values were followed 
   - Beyond 5 m it ends at once.
   - Within 5 m he strafes round you (`5565`, 水平移動_ロック_ランダム), for up to a random 2-4 game seconds × the
     NG-cycle multiplier (`f5101`).
-  - It ends sooner once you're in none of target states 2, 3, 7, 13, 14 or 17 (`f5050`), provided he isn't guarding,
+  - It ends sooner once you're in none of target states 2, 3, 7, 13, 14 or 17 (`f5050`; 3 is in a hit reaction, 7 down, 13
+    held in a grab, 14 holding someone in one, 2 rolling or backstepping, 17 in the animation state HitBack), provided he isn't guarding,
     nothing blocks the line between you, and he isn't using an object.
   - Its dodge and guard branches have their chances set to 0.
   - It's line for line the same in PS3 v1.00.
 - **Walking in** (【LIB】移動：歩行接近) lets him start the next attack early: within 8 m on a 6-in-11 roll, 6.5 m on 9
   in 11, or 5.8 m while on camera. Each needs you to be in none of the same target states (one check has 18 in place
-  of 3).
+  of 3; the exe always answers no to 18).
 - **So the length of his break depends on your state as his string ends.**
-  - Target state 1 reads as "guarding" (inferred live in L81, [Sir Alonne's moves](sir-alonne-moves-pc.md)).
-  - States 2, 3, 7, 13, 14 and 17 aren't decoded.
-  - That attacking or being hit is among them is a hypothesis. It would explain the report "back to back unless
-    hit". Live test L84 is set up to check it.
+  - Target state 1 is "guarding" (inferred live in L81, [Sir Alonne's moves](sir-alonne-moves-pc.md), and read in the code since).
+  - The others are 2 rolling or backstepping, 3 in a hit reaction, 7 down, 13 held in a grab, 14 holding someone in one, and 17 the
+    animation state HitBack (read in the code, 26 Dec 2026).
+  - So being hit is among them, and attacking isn't. That could explain the report "back to back unless hit". Live test L84 is
+    set up to check it.
 - **Onlookers.** When he's an onlooker (`f5070`, 野次馬中か), the top of his loop circles (【LIB】取巻行動) instead of
-  attacking. How the game picks onlookers among the four Drakekeepers wasn't traced.
+  attacking. The game ranks everyone going for you, mostly by distance, and lets them attack while their weights fit a budget
+  (read in the code, 27 Dec 2026). Each Drakekeeper weighs 50, if the row used is LogicComParam 330010 (their logic script's number). Then
+  two of them always may attack, a third about 78 % of the time and a fourth about half the time, rolled again every 15 s. Hitting an
+  onlooker brings him in for at least 10 s.
 
 ## 5. What being hit does
 
@@ -136,17 +141,18 @@ combo routine and watcher, and the spacing routine. Return values were followed 
   - **2**: a turn on 10-30;
   - **0**: nothing.
 
-  `f5090(1)`'s value for him wasn't found. His EnemyParam `logic_com_id` is 15000, which isn't a row in PC
-  LogicComParam. The routine's guard-and-back-off branch (【LIB】防御後退行動) needs argument 1, and only the sword
+  `f5090(1)`'s value for him wasn't found. (His EnemyParam +0x40 is 15000. The community
+  definition calls that field `logic_com_id`, but the exe uses it as a DeadTypeParam id, so it says nothing about his AI:
+  errata E-155.) The routine's guard-and-back-off branch (【LIB】防御後退行動) needs argument 1, and only the sword
   and shield routine (PC `g2147483601`) passes 1. So the hammer Drakekeeper never uses it.
 - **The setup for that reset** is `1:5230(1, 6)` (【攻撃】ダメージ下位ロジックリセット設定 "damage lower-logic reset
   setting"), run the first time a weapon state starts (when shared flag 2 is still 0). Its arguments weren't decoded.
-- **Whether this routine runs at all on an ordinary hit isn't known.** Ordinary hits give him no hit reaction
-  (section 7), and what sets `f5202` wasn't traced. If it needs a hit reaction, he'd dodge or turn only after a
-  posture break.
+- **This routine doesn't run on an ordinary hit** [code, 26 Dec 2026]. `f5202` is set by `140426fc0`, which needs the hit
+  to give a reaction, and ordinary hits give him reaction 0 (section 7). So he dodges or turns only after a hit that does,
+  such as a posture break. Not tested in the game.
 - **Other damage checks** only wake him up or react to particular attacks:
   - damage taken (`f5201`, 被ダメージ量) wakes him (logic 【LIB】上位：起動条件, PC-only behaviour `g110`);
-  - damage of type 5 (`f5009(5)`) sends him to 【LIB】遠隔攻撃対応 "response to ranged attack" when your weapon is a
+  - being hit by any bullet (`f5009(5)`; it read "damage of type 5" here until 26 Dec 2026, errata E-159) sends him to 【LIB】遠隔攻撃対応 "response to ranged attack" when your weapon is a
     ranged one (`f5103`). It also wakes him, and pulls him out of the logic's no-target, search and
     return-to-generator routines;
   - object and map damage (`f5212`, `f5213`) breaks off his circling, walking and spacing routines.

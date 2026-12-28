@@ -16,7 +16,7 @@ Scholar, PC vanilla 1.12 and PC Scholar 1.0.3.0. Tool: `tools\playgo_pc.py` (eve
   installed in chunks, and doors at the edge of the opening areas stay shut, saying "Cannot pass", until the chunk
   ("phase") behind them is installed, then say "Path opened". A companion param, `MapObjectPlayGoParam` (internal type
   MAP_OBJECT_PLAY_GO_DOOR_PARAM), defines those doors, and the exe has the classes that run them. On a full PC
-  install the doors are presumably never shut; that is not tested.
+  install the doors never shut, as far as the code goes (section 4); that is not tested in the game.
 - It has nothing to do with the cut time-travel plan's past / present labels ([E3 2013 demo leftovers](../network-test/e3-demo-leftovers.md#9-past-and-present-the-other-time-labelled-areas-added-2026-11-03)
   section 9): "phase" here is an install phase.
 
@@ -85,10 +85,23 @@ The PC Scholar exe (`DarkSoulsII.exe`, 1.0.3.0) has:
 None of these strings (ASCII or UTF-16) is in the PS3 Scholar EBOOT, the v1.00 EBOOT or the PC vanilla exes 1.02 and
 1.12, where control strings such as `App.ShowFps` and `param:/` paths do appear.
 
+## 4. What the code does (read 26 Dec 2026, PC Scholar 1.0.3.0)
+
+**On PC the doors have nothing to wait for.** The game splits itself into 33 chunks, 0 to 32. `140b5f5f0`, the Windows version of the chunk controller,
+marks all of them as installed when it's made. `1402dc500` runs every frame: phase 1 starts when chunks 0 to 10 are in, and phase 2 when all 33 are.
+On PC both checks pass at once, so the game is in phase 2 two updates after it starts. A door made after that starts open (`1401cd7c0`). [code]
+
+- **`App.UseChunkSys`:** only its name was found, in a list of option names. The function in the place of the switch (`140aeed70`) always says yes.
+  A search for direct uses of the list entry found none.
+- **107200 and 107210 are event flags** for "this player has been told". Walking up to a shut door shows "Cannot pass" and turns the flag on
+  (`1402db570`). When the phase arrives, "Path opened" shows only if the flag is on, and turns it off again (`1402db850`).
+- **The door row:** `+0x0` the phase it waits for, `+0x4` its look, `+0x8` to `+0x10` the size of the box that sets off the message, `+0x14` how much
+  bigger the box is that you have to leave before it can show again, `+0x18` the seconds it stays after the phase arrives.
+- **One event reads the phase:** `event_m10_04` (Majula) has `1:140741(0, 2, 4)`, "the phase is below 2".
+
 ## Open points
 
-- Whether the doors ever shut on PC (the chunk system's default, and `App.UseChunkSys`), from the code or a live check.
-- What 107200 / 107210 and the door floats are.
+- A look in the game, to confirm the doors never show. Nothing in the code suggests they would.
 - Which Majula exits the five phase-1 doors and the second phase-2 door block (MSB positions of the instances).
 - Whether the PS4 and Xbox One releases use the same rows (only the PC files are here).
 

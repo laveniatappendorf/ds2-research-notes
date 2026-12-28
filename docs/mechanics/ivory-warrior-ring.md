@@ -321,10 +321,11 @@ what accesses") showed every access to them is a bulk copy (`repe movsb`, a 0xBC
 locals. Watching the stack slowed the game to ~1 fps (wall clock), and a Lua logger (`tools\ce_ivory_callers.lua`)
 caught one event, then froze and crashed the game. The PC debugger route is closed.
 
-**PC: the attack object's serialiser.** The only byte reads at the attack object's +0xE8 / +0xE9 (slots 21 / 22) are at
-0x1403478f8 / 0x14034791b, through the same byte writer (`0x1401ac5b0`). That serialises the attack object for the
-network. It isn't the hit message that carries the damage struct to the blocking player's game (section 6, PS3); the
-PC pack and unpack for that message haven't been found.
+**PC: no reader of the attack object's +0xE8 / +0xE9 was found** (corrected 26 Dec 2026, E-157). A scan for byte reads at
+those offsets (slots 21 / 22) gave 0x1403478f8 / 0x14034791b, which this note took for the object being written to the
+network. They read a `PlayerStatusParam` row instead: `0x140347760` sets a character's starting kit, and those two
+bytes are the Estus Flask's uses and strength. The PC pack and unpack for the hit message that carries the damage struct
+to the blocking player's game (section 6, PS3) haven't been found.
 
 **PS3 Scholar** (unprotected; headless Ghidra on the DS2S project, read-only, plus raw PowerPC):
 
@@ -840,7 +841,7 @@ adding the libraries they import:
 | `pc_dis.py`, `pcwin.py`, `xref.py` | PC: disassemble ranges (`pc_dis.py 141b80640:320 ...`); linear disassembly printing lines with given substrings; rel32 jmp / call / jcc into given addresses |
 | `pc9c.py` | PC: every `mov r8d, 0x9C / 0xBC / 0xB8` before a call: the record copy sites (0x1403ae74d copies an attack object's record at +0x64) |
 | `cat54.py` | PC: constant byte writes to `[reg+0x54]`, imm 0-13 (found 1 and 2 in the TimeAct event 240000 handler; those write the ChrDeadActionCtrl, not the character: errata E-055) |
-| `scan84.py`, `scan85.py`, `scanE9.py` | PC: byte reads at +0x84 / +0x85 / +0xE8 / +0xE9 with context filters (scanE9 found the attack-object serialiser) |
+| `scan84.py`, `scan85.py`, `scanE9.py` | PC: byte reads at +0x84 / +0x85 / +0xE8 / +0xE9 with context filters (scanE9's hits turned out to be a `PlayerStatusParam` read, E-157) |
 | `rd.py`, `vt.py` | PC: the damage-ctrl vtables and a recursive-descent walk of each slot for given displacements |
 | `recscan.py <label>` | PC live: scan memory for tagged hit records (`3B A7` at +0x84 / +0x85, ring patched to 59 / 167); diff before / after a hit |
 | `sim_ivory.py <dir>` | offline check of `ivory_pc.py log` against a fake game |

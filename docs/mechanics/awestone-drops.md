@@ -62,9 +62,20 @@ That rests on the +8 reading; it hasn't been tested live. [inference]
 
 **The other places the exe uses 6000000 aren't this lot.** A raw search of the exe for 6000000 finds 9 places. Two
 are this lot (`1401e17b0`, `1401e3880`). The other seven sit in `140152f50`, `140162150`, `140345350`, `14034f300`
-(twice), `14050d800`, and one spot outside any function's unwind range. None of them builds a lot request. One sits
-next to 3400000, the bare fists' weapon id, so these are probably the Torch's weapon id (WeaponParam 6000000).
-Not traced. [code: search; reading: inference]
+(twice), `14050d800`, and `14034f110`, which is too small to have an unwind record. None of them builds a lot request.
+All seven use it as a weapon id (`WeaponParam` 6000000, traced 26 Dec 2026) [code]:
+
+| Where | What it does with weapon 6000000 |
+|---|---|
+| `14034f110` | Answers whether a weapon id is 6000000 |
+| `14034f300` | Puts it in a hand and tells the other players (two uses). TimeAct event 210099 calls it for the left hand |
+| `140162150` | Receives that message: for another player's character, accepts only this weapon or "none" |
+| `140152f50` | Loads its model ahead of time |
+| `140345350` | Gets it from its own resource holder, not the normal weapon one |
+| `14050d800` | The equipment menu panel leaves it out of a check, along with "nothing", bare fists (3400000) and 3251000 (Santier's Spear) |
+
+That it's the Torch is an inference: `ItemName.fmg` has no name under 6000000, but event 210099's neighbour 210100 and
+the code that calls `14034f300` both set fields next to the torch level (status +0x6D4). [inference]
 
 ## 2. The 47 enemy types (PC Scholar)
 

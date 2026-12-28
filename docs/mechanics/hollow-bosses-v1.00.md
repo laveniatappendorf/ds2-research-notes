@@ -18,8 +18,10 @@ two player tools whose text says they only hurt hollows:
 | 99993030 | PlayerDamageParam 60620011 | Holy Water Urn 60620000: "scalds the skin of Undead and Hollows" |
 | 7041100 | PlayerDamageParam 3660000-3660002 | not identified |
 
-So "counted as hollow" = takes damage from Soul Appease and the Holy Water Urn. Static reading only: the game code
-that pairs the two flags was not traced, and nothing was tested live.
+So "counted as hollow" = takes damage from Soul Appease and the Holy Water Urn. The code that pairs the two flags
+was read on 26 Dec 2026: `FUN_0046fb78` tests the DamageCtrlParam byte +0x17 and then `FUN_004c047c`, which reads EnemyParam
++0x131 (PC Scholar has the same pair, `14013a6a0` and `14016dad0`; there the whole hit is dropped, not just its damage).
+Nothing was tested live.
 
 The flag is wider than the name: besides hollow humans it is set on Gyrm, Varangian Sailors, Heide Knights,
 Ironclad Soldiers, rats (Mongrel, Corpse, Rat King), dogs (Stray, Hunting), boars and Mimics.

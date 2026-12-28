@@ -8,7 +8,7 @@
 ## Summary
 
 - **The signal that works is the player's HP.** In an event script, `f130312()` returns the player's current HP. Count a death as `f130312() < 1`, but only after a reading above 0 has been seen in the same map load. HP goes **negative** when damage kills (-592, -394 and -41 in B50c; -218 in B57) and reads **exactly 0** after a kill-plane fall, so test `< 1`, not `< 0`. [live B50c, B57] [live 4 Nov, respawn watcher] (The builds we tested ran this test as `<= 1`, and the "seen" test `> 0` as `>= 0`: our script writer had the comparison opcodes swapped until 3 December 2026, see [Writing ESD files](writing-esd-files.md). Every death seen read 0 or below, so the result holds. [code])
-- **A death ends in a loading screen, and the one thing we could carry across it was a global event flag.** The arena script writes "died" into a saved flag; the next map's script reads it. That is how a script in Majula could tell "died in the arena" from "left with the Aged Feather". [live B50c] A script global variable was never shown to fail: the comparison that "failed" (below) was our writer's mistake. Whether a global variable survives a map load is untested.
+- **A death ends in a loading screen, and the one thing we could carry across it was a global event flag.** The arena script writes "died" into a saved flag; the next map's script reads it. That is how a script in Majula could tell "died in the arena" from "left with the Aged Feather". [live B50c] A script global variable was never shown to fail: the comparison that "failed" (below) was our writer's mistake. By the code, global variables are saved and do survive a map load; that hasn't been tried (Open questions).
 - **What failed, and why:** the death count `f130308(0)` compared with a copy kept in script global variable 236 (`1:130122` / `f130122`). It sent the player back into the fight after an Aged Feather return (B50), and again when the comparison moved inside the arena (B50b). The B50c log shows the count comparison firing in the first log second after an arrival, with no death and no Feather. [live B50, B50b, B50c] The cause was our script writer: it compiled the intended `f130308(0) > f130122(236)` with opcode 0x94, which the game runs as `>=`, so the test passed as soon as the count was stored and read back equal. [code] [inference for B50, where nothing logged the variable] A count test written with the right opcode (`>` = 0x92) was never tried.
 - **Ask first whether you need to detect anything.** A death respawns at the respawn record, so a retry point beside the arena (B44) or a real bonfire at the arena (B54, B55) removes the problem. The mod uses those now. The HP-based detection was retired on 10 Nov, and its code stays in `tools/specials.py`, unused. [live B44, B54, B55] [code]
 - **The trap:** a death, the Aged Feather, a Homeward Bone and the Darksign all end in the same load of the same map, so seen from the destination they are identical. Only a flag set *before* the load can tell them apart. [live B50c]
@@ -171,7 +171,7 @@ What the log does and does not settle:
 
 - **Settled:** inside one load, within about a second of a store that read back equal (COUNT_OK on), `f130308(0) > f130122(236)` (as compiled: `>=`) became true with no death. MARK_COUNT was never seen off again at later arrivals. [live B50c]
 - **Not settled then:** which side moved. The 17 Nov reading was that either the variable or `f130308(0)` must have changed. Since 3 Dec neither has to: the test was `>=` (above). [code]
-- The B50 explanation (variables lost at a map load) is not ruled out, but nothing needs it: B50's test passed either way. [inference]
+- The B50 explanation (variables lost at a map load) isn't needed, since B50's test passed either way. By the code it's also wrong: global variables are saved. [code; not tried]
 
 ### Edge cases for an HP test
 
@@ -237,9 +237,17 @@ What was left behind:
 ## Open questions
 
 - **Why did the count comparison fire within a second of the store?** Answered from the code on 3 Dec 2026: it was `>=` (above). A re-run written with 0x92 would confirm it. [untested]
-- **Do variables hold a value across a load?** The name table lists four kinds: area (`130121`), global (`130122`), character-local (`130125`) and local (`130127`). Only the global kind was tried, and that test (B50) could not tell. [untested]
-- **Other death-related functions in the name table were never tried:** `f130303` 【ステータス】死亡判定 ("[status] death judgement"), `f130302` HP割合取得 ("get the HP ratio") and `f130321` プレイヤーを殺した ("killed the player"). FromSoftware's event scripts call none of them. Its talk scripts call `f130301` (HP), `f130302` and `f130321`, but we did not check which character they read. [data, scanned 17 Nov] [untested]
-- **What does the argument of `f130308` select?** We passed 0, as the Majula talk script does. Other values are untested. [untested]
+- **Do variables hold a value across a load?** By the code (27 Dec 2026), it depends on the kind; none of this has been tried. [code]
+
+  | Kind | Set / read | How long it lasts |
+  |---|---|---|
+  | Global, 1 to 255 | `1:130122` / `f130122` | Saved. All go to 0 in a new playthrough |
+  | Area, 1 to 63 for each map | `1:130121` / `f130121` | Until the map leaves memory. A save keeps them for the maps in memory at the time (3 at most) |
+  | A character's own, 4 of them, 0 to 255 | `1:130125` / `f130123` | Kept in the spawn's record, not in the script. How long that record lasts wasn't checked |
+  | The script's own, 4 of them, 0 to 255 | `1:130127` / `f130124` | Kept in the running script, so lost when the group ends or the map loads again |
+
+- **The other death questions** (read 27 Dec 2026) are about the character the script belongs to, not the player. `f130302` is that character's HP in percent, `f130303` is 1 when it's dead, and `f130321` is 1 when it was the one that killed the player. So a talk script asks them about its own NPC, and in a group that belongs to nothing, like the mod's, they always give 0. The killer is noted at the player's death and forgotten in the load that follows. FromSoftware's event scripts call none of the three; its talk scripts call `f130302` and `f130321`. [code; data, scanned 17 Nov; not tried]
+- **What does the argument of `f130308` select?** The phantom type you died as, 0 to 19; 0 is your own world. Only 0 has been used. [code]
 - **A fall death.** We know a kill plane leaves HP at 0, but the retry was only run on damage deaths. [untested]
 - **A quit or crash between the death and the respawn load.** DIED would be set; the next arena load clears it, but Majula would read it first if the character loaded there. [untested]
 - **A Feather used after taking damage.** All three Feather returns in the B50c log came at full HP (718), 11 to 34 s after arrival. A Feather used mid-fight, or while the HP is low, was not logged. [untested]

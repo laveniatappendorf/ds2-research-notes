@@ -95,7 +95,7 @@ Read from the AI scripts' call graphs (sub-machine calls = command `6:<group>`) 
   - 10 = battle
   - 11–14, 17, 18, 20 = other framework behaviours
   - 15 / 16 = handed to a default-script behaviour
-- **The framework's search (50 m).** Root group 10 waits until **`f5621`** is true (and 1 s has passed), then runs its main loop (A13). In mode 0 that loop calls A1: a decoy-enabled `7000(50, ...)` search, repeated about every 3 s until it finds a target. It searches again after a battle state. `f5621` = ChrAi vtable +0x120 -> `FUN_1403144c0` -> `FUN_14036da20`: `o = [[chr + 0x100] + 0x10]`; true if `o + 0x108 != 0`, or `[chr + 0xC0] + 0xF4` bit 4, else byte `o + 0xC4`. **What sets it is not found.** It is either "the AI is active (near the player)" or "the enemy is alert", and those predict opposite things for unaware enemies.
+- **The framework's search (50 m).** Root group 10 waits until **`f5621`** is true (and 1 s has passed), then runs its main loop (A13). In mode 0 that loop calls A1: a decoy-enabled `7000(50, ...)` search, repeated about every 3 s until it finds a target. It searches again after a battle state. `f5621` = ChrAi vtable +0x120 -> `FUN_1403144c0` -> `FUN_14036da20`: `o = [[chr + 0x100] + 0x10]`; true if `o + 0x108 != 0`, or `[chr + 0xC0] + 0xF4` bit 4, else byte `o + 0xC4`. **It means "standing on the ground"** (added 26 Dec 2026): the developers' name for it is 接地しているか (PS3 Scholar's AI debug files), and the code is the character's ground support test. So the wait is over as soon as the enemy has landed after spawning, and it doesn't hold back unaware enemies. This note first guessed "the AI is active (near the player)" or "alert"; neither is right (errata E-160).
 - **No throttle.** The search cooldown (`SearchEzStateCtrl + 0xA0` = `ChrAi + 0x110`) is only ever decremented or set to 0, never above 0, so a search state searches as fast as it is entered.
 - **Lower state maps don't search.** These are the default script's groups 10–60, one per spawn, from `EnemyDefaultLogicParam[DefaultLogicParamID].Unk01`. Only the Charred Loyce Knights' map has a search (3.5 / 5 m); the rest just wait in modes 0 / 15 / 16.
 - **The idle behaviour is per spawn point: `GeneratorParam.AIThinkID`** = the default script's root group that runs while the enemy is idle. The values match the root ids: 10–60, 100–116, 150, 200–250, 219 / 220, 310 / 320, 400 / 410. Some of these include a 20 m decoy search:
@@ -107,7 +107,7 @@ Read from the AI scripts' call graphs (sub-machine calls = command `6:<group>`) 
   - archers 2031 / 2033, think 112, 20 m
   - most other Forest soldiers are think 10 / 100 / 150 etc., with no idle search
 
-**So:** an unaware enemy reacts only if its spawn's idle behaviour searches (rare, 20 m), or if `f5621` is true while it is in the framework's mode-0 loop (50 m, within about 3 s). The first range run fits "most soldiers there were not in a searching state". Whether `f5621` is "near the player" or "alerted" decides whether Yearn lures *unaware* enemies at all: the next live run reads it directly (`decoy_watch_pc.py` logs mode slot 0, `f5621` and the spawn's think id).
+**So:** an unaware enemy reacts only if its spawn's idle behaviour searches (rare, 20 m), or if it is standing on the ground (`f5621`) and in the framework's mode-0 loop (50 m, within about 3 s). The first range run fits "most soldiers there were not in a searching state". So `f5621` doesn't keep Yearn from luring *unaware* enemies; what decides is whether the spawn's behaviour reaches that loop. The second live run agreed: `f5621` was 1 for every enemy (section 4a).
 
 ## 2c. Ogres, and chaining skulls (static, 14 Nov late; the author's two questions)
 
@@ -118,7 +118,7 @@ Read from the AI scripts' call graphs (sub-machine calls = command `6:<group>`) 
 - Leash 80 m (others 18–100).
 - Its perception row is the **same as most Ogres** (LogicComParam 300010: sight 13 m, 20 m in the other state, detect 1.8 m, cone 1.05 / 0.785 rad). So its small aggro range is not from sight values; the idle routine and the two unknown fields are the candidates.
 
-**For decoys all Ogres look the same in the code.** The Ogre default script `ai300000` has no decoy search in any behaviour, so no idle Ogre takes a decoy. All of them (flags skull 1 / Yearn 0) can take the skull only through the shared framework's 50 m search, once `f5621` is on. Test another Ogre to see whether the Forest one is really less reactive (tracker).
+**For decoys all Ogres look the same in the code.** The Ogre default script `ai300000` has no decoy search in any behaviour, so no idle Ogre takes a decoy. All of them (flags skull 1 / Yearn 0) can take the skull only through the shared framework's 50 m search, once they're standing on the ground (`f5621`). Test another Ogre to see whether the Forest one is really less reactive (tracker).
 
 **Can skulls be chained with no gap?** Code reading (`FUN_1404399b0`, the TargetCtrl classes; shared framework `ai102010` groups A5 / A9 / A0):
 
@@ -212,7 +212,7 @@ What this shows (live, verified):
 
 - **The announcement reaches every flagged enemy whose AI is running.** All 12 had `ChrAi + 0x5E` bits 0 and 1 set, and all 12 switched `+0x90` to each skull at 0.0 s, at 1.7 to 40 m.
 - **Whether it then acts depends on the spawn's idle behaviour (AIThinkID), not on distance alone.** Plain behaviour 10 hands control to the framework, which goes for the skull. Guard 103 uses only targets within about 6 m. The special behaviours 100 / 109 / 219 / 310 / 410 ignore both the skull and the player while idle.
-- **`f5621` was 1 for every enemy, aware or not.** It is not "alerted". The bit that differed between areas was `+0x5E` bit 0: off for all 7 enemies in Things Betwixt (no search ever run since load), on for all 12 here.
+- **`f5621` was 1 for every enemy, aware or not.** It is not "alerted"; it means "standing on the ground". The bit that differed between areas was `+0x5E` bit 0: off for all 7 enemies in Things Betwixt (no search ever run since load), on for all 12 here.
 - **A new skull takes an enemy off the player at once.** Its current target belongs to the caster, so the announcement swaps it (gen 2235, skulls 3–7, while it was fighting the author).
 - **The first range run fits the same two spawns.** Its "flagged on all 5 orbs but barely moved" soldier (102010) = guard 2240; its "16 m, walked 17 m" soldier (102000 = Spear & Shield) = gen 2235.
 - **Correction to section 2c's chaining prediction.** After a skull ends, gen 2235 did **not** sit in a 4 s lull. It went to mode 12 and re-acquired the player in about 1 s, and a skull landing 3.1 s after the previous one ended was taken at once. So the framework's lost-target path in this state is mode 12 (A7), not mode 11 (A9). Still untested: a new skull landing while the old one is still the target (predicted not to take over).
@@ -260,7 +260,7 @@ Setup: Cardinal Tower, 12 Hollow Soldiers tracked, the orb landing 14 to 16 m in
 3. Why a close, level soldier sometimes never reacts (state: asleep, idle, patrol?).
 4. Confirm live the static answer (section 2a): reaction = a decoy-enabled search running while the orb is within its range (20 / 50 m, 3D, no line of sight); the Ogre idles without searching.
 4a. Target hijack: are enemies that took the orb but are out of its range blind to the player while it lasts? (Predicted: no, only until their next search.)
-4b. Answered statically (section 2b) except one condition: what makes `f5621` ("AI active") true. Read it live.
+4b. Answered from the code (section 2b). The last condition, `f5621`, means "standing on the ground".
 5. The Alluring Skull on soldiers (never tested), the Hunting Dogs, and a sample of the other families the table predicts "YES".
 6. Priority: does an enemy already hunting the player still turn to the orb? Two orbs at once? Orb nearer than the player?
 

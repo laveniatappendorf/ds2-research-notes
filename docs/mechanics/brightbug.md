@@ -115,7 +115,20 @@ player's character live, and the Brightbug hasn't been tried in co-op or PvP. Th
 The item's own restriction looks separate and is enforced at use time: `ItemUsageParam` row 1615 is
 `usage 7, Unk02 93, item_no_trade 6`, where almost every other consumable is 252-254. The two bits the Brightbug
 clears (0x20 and 0x80) are clear on exactly the items that are restricted away from other worlds - the Aged Feather,
-the Darksign (both 88) and the Homeward Bone (92). Which bit is which is not traced.
+the Darksign (both 88) and the Homeward Bone (92).
+
+**Which bit is which (code, 26 Dec 2026).** `1401a8f70` picks the bit from your online state, through the table at `0x14156afc0`:
+
+| Bit of ItemUsageParam `+0x5` | The item can be used |
+|---|---|
+| 0x40 | when there's no session |
+| 0x10 | in a session with nobody else there |
+| 0x20 | when you have guests: other players, or an NPC phantom |
+| 0x80 | when you're a guest in someone else's world |
+
+So the Brightbug can't be used as a guest, or as a host with anyone summoned. Clearing 0x80 alone, as the Human Effigy does, blocks guests
+only. The last two rows come from what `14025ed80` counts (`140513150`, `140253c10` and `140513130`). Which count is guests and which is hosts
+is inferred from the NPC phantom check sitting with the first, and hasn't been checked online.
 
 ## 5. It is not in the launch game
 
@@ -144,8 +157,8 @@ and PC Scholar; the builds added on 27 Nov 2026 were checked for the row only, n
   live: the byte on another player's character (expected 2), and the Brightbug against another player (expected no
   change).
 - **The Red Tearstone Ring is a different slot (27) and a different consumer**: its read at 0x140027533 sits in the
-  anti-tamper protected code, so where in the chain that one lands is still open. The same goes for slot 25, the
-  general attack multiplier used by enemy rage buffs.
+  anti-tamper protected code. **Settled 26 Dec 2026:** slots 27 and 25 both land on the attack values, before defence
+  ([Tearstone rings](tearstone-rings.md), section 6).
 
 ## Related pages
 

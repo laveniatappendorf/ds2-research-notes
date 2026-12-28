@@ -31,12 +31,12 @@ Labels: **code** = read in the exe; **data** = counted in the files; **live** = 
   (110500), a full-length parry window (Buckler) and seven hitbox lifetimes.
 - **Code and data only:** every other line in the list, including all parries that use only part of their window, the
   landing roll, and all 30 fps counts.
-- **Further testing is planned:** parries at 60 fps (L69), i-frames counted on video with real hits (L108), late hits (L109),
+- **Further testing is planned:** parries at 60 fps (L69), i-frames counted on video with real hits (L108), the rest of the late-hit test (L109, parts B to D),
   the Network Test's counts (L110) and a true 30 fps run (L111). The rest of the list isn't covered by those.
 - **Something else may still be at play.** Three other quirks are already known. Some windows open early, which gives a frame
   back. Hitboxes stay one game frame after their event, so attacks last a little longer. And a touch on the last protected
   frame sometimes lands on the next (2 of 12 hits in the 6 Nov logs), which costs the defender. The likely cause is in the code: a contact that has just ended is
-  reported as "still touching" for one more update (`140bdd280`). No test has isolated it. So read the counts as how long each *flag* is up, not as a promise about every hit.
+  reported as "still touching" for one more update (`140bdd280`). Tested on its own on 27 Dec 2026 (L109, two enemies, one attack each, PC at 60 fps): 20 of 20. So read the counts as how long each *flag* is up, not as a promise about every hit.
 
 ## The rule
 
@@ -115,6 +115,16 @@ has that (Watcher's Shield two-handed, 5 x 0.8).
 This corrects our own 28 Nov note, which said the test isn't rounded and gave 8-9 game frames for the 5 x 0.765 parry
 and 10 for the Claymore (errata E-125). **Not live tested for any share below 1.0.**
 
+**Why the Buckler has an extra frame.** Its window is 7 animation frames, or 14 game frames at 60 fps, but it lasts 15 (live, 85
+windows of 85). Two effects add up [code + data]:
+
+- **+2 at the start.** The window starts at frame 7, stored as 0.23333333 s. The game's own time for frame 7 is a hair later
+  (0.23333335 s), so the window opens one animation frame early.
+- **-1 at the end.** The end signal comes on the update that reaches the end, as for every on/off window.
+
+So the extra frame comes from the stored start time, not from the whole-number end that costs a roll its last frame at 120 AGL. That
+end rule alone would give the Buckler 13. The Target Shield uses the same animation and share, so it should get 15 too (data, not live).
+
 ### Weapon hitboxes
 
 The event loses its last update, but in the logs the hitbox itself stays in the world for one more game frame after the
@@ -138,7 +148,10 @@ explained.
   time is compared with a running total, so at worst it is one update out. Landing recovery is a cancel gate (next point).
 - **Cancel gates and counter windows.** These are Morpheme events on their own clock. The sampler (`140601ce0`) counts an
   event as present if either end of the update falls inside it, limits included. That can't lose the last update; it should
-  hold about one update extra. Which field is the old time and which the new wasn't traced, and no log checks it.
+  hold about one update extra. Which end is old and which is new doesn't matter, as both get the same test (code, 26 Dec 2026).
+  **The roll's log fits:** a 24-frame window should hold for 49 game frames at 60 fps, and the shortest ordinary roll-to-roll
+  gap in the 30 Nov Sir Alonne logs is 49, 38 times. A plain 48 plus one update to
+  start the next roll would give the same number, and the log can't tell the two apart.
 - **Timers.** Stamina pause (`1403337e0`), buffs and grabs subtract game time and stop at zero. Adding up 32-bit
   numbers could cost or gain one update, but there is no animation-frame rounding.
 - **Jumps.** The push comes 11 frames after the press ([baby jumps](baby-jumps-pc.md)). Which clock drives that isn't settled, so
@@ -158,7 +171,16 @@ explained.
 - PC Scholar 1.0.3.0 only. The step code is the same in PS3 v1.00 and the first PC release (agility note, 4b). The event
   handlers were not compared there.
 - "Not found by the scan" means the 232 `timeact\chr\c*_pl.tae` files (28,892 clips, all 30 fps).
-- Not traced: where the flags set by 111600 / 111700 / 111800 are cleared, and what 111500, 120100 and 120200 mean. The
+- Read in the PC code on 26 Dec 2026:
+  - **111500** (status `+0x5C0`) switches off the character's *hitback* hitboxes, the second small shape an attack row has for
+    bouncing off walls. The hit manager skips them while it's on. The damage hitboxes aren't touched.
+  - **111600 / 111700 / 111800** set bits in the action flags at `[chr+0xC0]+0xF4`: 0x20 (hit now counts as a counter hit), 0x100
+    (a hit that would land is guarded instead, at guard level 6) and 0x200 (hits are ignored, unless the damage row's `+0x65` bit 1 is set).
+  - **120100** (status `+0x4D0`) lets the attack keep steering while movement input is otherwise held back. **120200** (`+0x590`) stops a rolling target
+    from ending that: without it, a locked target that can't be hit while it dodges sets a "stop" byte. What an enemy does
+    with its byte (enemy attack state `+0xF0`) was only followed as far as `1403a3950`, not read through.
+- The three `+0xF4` bits are cleared on every animation update by `140322730`, which writes 8 bytes of zero at `+0xF0` (found
+  26 Dec 2026; see `event-111800-and-interaction-protection.md`). The
   last three are on/off, so the rule applies (111500: 421 player events; 120100: 407; 120200: 348 player, 4,040 others).
 - A window that runs to the end of its clip can be cut by the next animation before the rule matters.
 

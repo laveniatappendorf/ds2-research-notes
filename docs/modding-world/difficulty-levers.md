@@ -143,8 +143,12 @@ the command only when `f130602()` (【ネット】ゲストユーザー判定, "
 else's world does not set the boss's HP. [data] The exe has its own case for the command in the handler that covers
 130307 to 130511, so it is implemented [code, see [Script command reference](../modding-scripts/script-command-reference.md)].
 
-We never called it. We do not know what a value above 100 or of 0 does, whether it works on any boss or only on Freja,
-or whether a boss then plays its later phase [untested]. The mod clears Freja's ten flags at every load so she starts at
+**What the code does** [27 Dec 2026, the handler at `0x1404627DD`; not tried]: it takes the enemy's maximum HP for the current cycle, works out the
+percentage and stores it in the enemy's spawn record. A result below 1 becomes 1, and one above the maximum becomes the maximum, so 0 gives 1 HP
+and 150 gives full HP. Nothing in it checks for a boss, so any spawn of the map should do. The stored HP is used **when the character is made**
+(`140418690`). The handler doesn't touch a character that's already there, so run it before the boss appears, as FromSoftware's script does for Freja.
+
+We never called it. We do not know whether a boss then plays its later phase [untested]. The mod clears Freja's ten flags at every load so she starts at
 full HP ([NG+ near boss arenas](ng-plus-differences.md)). The reverse is an idea: set one flag to start her lower.
 [untested]
 
@@ -196,7 +200,7 @@ x0.85 with a long duration, or stat 26 x1.3. Nothing in the data rules that out.
 3. **Duration 0 acts once.** [live B56 step 4] We fired the Black Witch Domino Mask's effect (21502100, max HP x0.9,
    duration 0) from a script. Current HP went 2,393 to 2,153 once. No lower maximum showed anywhere, and one Estus later
    HP read 2,393 again. On a worn mask, duration 0 means "while worn"; from a script it is a one-off. A handicap needs a
-   real duration, re-fired at each load. Whether a timed effect survives a map load is open [untested].
+   real duration, re-fired at each load. By the code a timed effect survives a quit and continue, but not a warp or a death [code; untested].
 
 **Gear stat effects.** [data] The same files hold the stat changes of armour, rings and weapons, one event per item (the
 event id is the item's own id). Attribute changes use `1000:0 (stat, 0, +n)` with 6 = Vigor, 7 = Endurance, 8 =
@@ -309,19 +313,22 @@ to keep every count and offset consistent [data, 18 Nov; the write side is an in
   ([NG+ near boss arenas](ng-plus-differences.md)). [untested]
 - **An `EnemyParam` edit as a lever.** Raise `stat_hp` and the `_ng` columns on one boss row, then check that the live HP
   follows. Try the damage multiplier fields too. [untested]
-- **The Company of Champions on more than one boss.** Do ordinary enemies, spells and the DLC bosses take x1.5? Read HP at
-  level 1 with and without the covenant. What happens to the rank of the covenant it replaces? [untested]
-- **Where x1.5 lives.** Not in `VowParam`. The exe, or an effect we did not link to the covenant, is the place to look.
-  [untested]
-- **`1:130317`.** Call it from a probe group: 50 on a boss, 100, 0, and a value above 100. Does a boss with a phase change
+- **The Company of Champions on more than one boss.** The code gives x1.5 for every enemy and boss, spells and shots included
+  (next item). Read HP at level 1 with and without the covenant to confirm it. What happens to the rank of the covenant it
+  replaces? [untested]
+- **Where x1.5 lives.** Found: `DamageAdjustParam` +0x148 (1.5). The damage code multiplies an enemy's finished hit by it when the
+  player hit is in covenant 8 (`14031f840`). Its neighbour +0x144 (0.8) cuts the damage a player in the covenant does to anything
+  that isn't player-bodied (`140381980`). [code and data, 26 Dec 2026]
+- **`1:130317`.** The code says what it does (section 3). To confirm, call it from a probe group before the boss appears: 50 on a boss, 100, 0, and a value above 100. Does a boss with a phase change
   then play its later phase? Does it need the generator to be in the loaded map? [untested]
-- **A timed effect.** Does an effect with a real duration, fired by a script, survive a map load? Needed for any
+- **A timed effect.** By the code (27 Dec 2026) an effect with a real duration, fired by a script, carries on after a quit and continue, but any warp or death ends it. Still to try. Needed for any
   handicap. [untested]
 - **A changed EMEVD in the plain regulation.** Does the game read it at all? [untested]
 - **No writer needed?** An existing effect with a real duration might serve: the enemy effect 91290030 (max HP x0.7 for 60 s)
   and 31290001 (a spell effect, stat 7 x0.7 for 60 s). Fire one on the player and re-fire before it ends. Both also hold
-  five stats (52 to 56) at x1.2 and `100040` entries, which we did not read. Whether `130334` accepts an enemy or spell
-  effect id for the player is not known. [untested]
+  five stats (52 to 56) at x1.2 and `100040` entries, which we did not read. By the code
+  the player refuses 91290030, as it does nearly every effect from 90,000,000 to 99,999,999
+  ([Restoring HP and Estus](../modding-menus/restoring-hp-and-estus.md)). Nothing found refuses a spell effect id such as 31290001. [code; untested]
 - **Online play.** All of this was offline. [untested]
 
 ## Related pages

@@ -136,7 +136,27 @@ Two consequences:
   also no less, and independent of the size of the hit. That is the opposite of a defence-stat boost, whose value
   swings with the incoming attack.
 
-## 6. The Red, as far as the protection allows
+## 6. The Red
+
+**Answered from the code on 26 December 2026 (nothing tested in the game).** The scrambled blocks were followed one after another from the function
+that builds a player's attack values (`0x140391fe0`, a jump to `0x141b77f71`), which shows both sides of the test:
+
+1. It starts from the **attacker's** rate slot 25 (`status + 0x420`).
+2. If the attacker's HP percentage is **at or below** the byte at `status + 0x309`, and the attack's type field (input `+0x10`) isn't 0xC, it multiplies by
+   slot 27 (`status + 0x428`, the ring's 1.2). Type 0xC is a spell cast (`0x140393c00`, traced later the same day), so **by the code the Red
+   doesn't raise spell damage**. Not tested in the game.
+3. The result goes into the attack values at `+0x6C`, which is `+0xB4` in the hit record (the block is copied in at `+0x48`, `0x140314520`).
+4. `ChrDamageActionCtrl::FoldHitMultipliers` (`0x1401373b0`) multiplies **the attack values of all five damage types** by it, and the seven status build-ups too. The
+   sixth attack value is left out. The sums it writes are what the defence step then works on, so this is **before defence**.
+
+The percentage is current HP / the HP cap at `chr + 0x174` x 100 (`0x14016a440`). That cap is the lowered one when you're hollow, so a hollow player
+needs 30 % of the reduced bar.
+
+So the Red raises attack and the Blue cuts finished damage. On a target with flat defence, the Red gives more than 1.2 times the damage.
+
+The first reading, from before the blocks were followed, is kept below for its addresses.
+
+### The first reading (20 November)
 
 Rate slot 27 is `status + 0x428`, and it too has exactly one multiply:
 
@@ -158,8 +178,7 @@ Rate slot 27 is `status + 0x428`, and it too has exactly one multiply:
   reading - HP percentage at or below 30 - very likely, but it is not proven the way the Blue's is.
 
 So: the Red's trigger is 30 % on the same evidence as the Blue's (its own byte, written with 30, read with the same
-instruction sequence). **Where its x1.2 sits in the damage chain is still open.** It is a different function from
-the Blue's, so it does not follow that it multiplies the finished damage; it could be earlier.
+instruction sequence). Where its x1.2 sits in the damage chain was still open at this point; the answer is at the top of this section.
 
 ## 7. It is not a 30-second buff
 
@@ -225,24 +244,25 @@ The DS1 values here are from the community's own tables, not from our own read o
 
 ## 10. Open
 
-- **Where the Red's x1.2 lands in the chain**, and which side `rbx` is at 0x140027533 - on the attacker, or on the
+- **Answered in code, 26 Dec 2026 (section 6): the attacker's side, on attack, before defence. L14 can still confirm it in the game.** The question was:
+  where the Red's x1.2 lands in the chain, and which side `rbx` is at 0x140027533 - on the attacker, or on the
   victim. The protected region hides the function the block belongs to. This is the main one, and it has a run
   sheet: `tearstone-red-chain-test-plan.md`. (2026-11-25, PS3 Scholar, unprotected: it's the **attacker's** side.
   The player hit builder `FUN_008b3a38` sets record +0x6C = rate slot 25 x rate slot 27 when the HP check passes
   against the +0x309 threshold. Where +0x6C is applied downstream is still open. Found while reading that builder for
   the [Ivory Warrior Ring](ivory-warrior-ring.md).)
-- **Whether the Red covers all damage types** or only physical, which follows from the above.
+- **Whether the Red covers all damage types** or only physical. Answered in code (section 6): all five, and status build-up.
 - **Whether anything runs on a 30-second cycle under the hood** (section 7). Not visible in play either way.
-- **What `FUN_14016a440` returns.** The 0-100 reading is an inference from the threshold byte's scale.
+- **What `FUN_14016a440` returns.** Answered in code, 26 Dec 2026: HP (`+0x168`) / the cap (`+0x174`) x 100. The older notes on it:
   (2026-11-28, PS3 Scholar, unprotected, headless Ghidra on DS2S: the Red's gate in `FUN_008b3a38` calls
   `FUN_004db58c` on `[chr + 0x1B8]`, which returns `X + 0xFC / X + 0x108` times a constant, with
   `X = [[chr + 0x1B8]]`. The constant sits in the TOC and wasn't read; 100 fits the threshold's scale. +0xFC is where
   the PS3 character keeps HP, so X is very likely the character itself, but that isn't checked. If so, the divisor is
   the fourth HP field. On PC that would be the cap at +0x174, if the field order matches, which is also not checked.
   The PC function is still unread.)
-- Whether the comparison the Red's gate performs is the same direction as the Blue's. (2026-11-28, PS3 Scholar
+- Whether the comparison the Red's gate performs is the same direction as the Blue's. Yes on PC too (section 6). (2026-11-28, PS3 Scholar
   only: yes. `FUN_008b3a38` applies the x1.2 when the percentage is **at or below** the +0x309 byte, and skips it
-  when the hit's type field (record input +0x10) is 0xC, whose meaning isn't traced. The PC gate is still unread.)
+  when the hit's type field (record input +0x10) is 0xC. On PC that type is a spell cast, and the PC gate has the same direction: section 6.)
 - The byte array at `status + 0x305` is only partly mapped. Of its 20 used indexes, 6-14 are the attribute bonuses
   (Vigor to Adaptability), 20 is attunement slots (Southern Ritual Band, Black Witch Hat), and 21 and 22 are the
   [Ivory Warrior Ring](ivory-warrior-ring.md)'s (section 3); 1, 3, 17, 18 and 19 have users but no identified meaning.

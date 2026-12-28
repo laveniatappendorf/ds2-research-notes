@@ -166,8 +166,8 @@ itself if deleted): [data]
 | Block 20 | 431 numbers referenced. 202017-202039 has none (neighbours 202001 and 202100); the highest is 208031 |
 | The 5 Nov counts | 537 and 429. A difference of 2 in each; we did not trace it, and it touches no free range |
 
-**Inside the block's allocation.** The setter refuses ids past the block's size, and we never recorded that size. Evidence
-that ids in these runs fit: the game's own scripts name flags up to 106300 in block 10 (one pardon menu sets it and reads it
+**Inside the block's allocation.** The setter refuses ids past the block's size, which is 10,000 flags for each of the two
+global blocks (100000 to 109999 and 200000 to 209999). [code, 26 Dec 2026] Evidence that ids in these runs fit: the game's own scripts name flags up to 106300 in block 10 (one pardon menu sets it and reads it
 back, [data, 5 Nov]) and 208031 in block 20; the mod's flags up to 104968 and 202022 were set and read live [live B16, B24,
 B47, B57, B58].
 
@@ -182,8 +182,8 @@ B47, B57, B58].
 The highest id any script names is 109990 in block 10 and 208031 in block 20. Rules we follow when picking:
 
 1. **Take a run with no hit in any of the four sources**, and leave a margin from the nearest real flag.
-2. **Stay inside what is proven to exist.** The block's size is unknown (open question), so do not go past the game's own
-   highest ids (106300 set and read back, 208031 named). [inference]
+2. **Stay inside the block.** Each global block holds 10,000 flags, so 109999 and 209999 are the last ids. [code] The highest set
+   live are 104968 and 202022, so try a higher one in the game before you rely on it.
 3. **Leave room.** A run filled exactly has no spare: the next feature, or an overflow, lands on the next owner's ids (council,
    7 Nov, in the pitfalls table).
 4. **Never take back an id that one of your own retired builds set.** An old test save may hold it on (section 9).
@@ -362,10 +362,12 @@ says the same). Slots 5301-5309 and 1214-1219 work too. [live B32]
 
 ## Open questions
 
-- **How big are blocks 10 and 20?** The setter's size check was never read out in a log we kept. The highest ids set live are
-  104968 and 202022. [untested]
-- **Are map-local values saved with the character, or only returned with the map?** B16's stale kill flag and the game's own
-  dead bosses say saved; no test isolated it. [untested]
+- **How big are blocks 10 and 20?** Answered 26 Dec 2026: the flag store has two blocks of 10,000 flags each. [code] The
+  highest ids set live are 104968 and 202022.
+- **Are map-local values saved with the character, or only returned with the map?** Answered 26 Dec 2026: it depends on the
+  block. A map's first block (such as 11000) is saved for all 42 maps. The second and third (11001, 11002) are kept and saved
+  only for the three maps in memory, and the third is turned off when you rest. [code] No test isolated it. B16's stale kill
+  flag fits: kill flags are in the first block.
 - **Whether another mod's flags overlap ours.** The register knows the game and this mod, not other mods. [untested]
 - **The scan as a tool.** The param, MSB and exe passes of the free-id scan were scratch work; only the script pass is kept
   as code. A repeatable `tools/` script for all four would let a register check more than scripts. [open]

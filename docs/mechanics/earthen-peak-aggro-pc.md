@@ -65,7 +65,11 @@ GeneratorParam `LeashDistance` is 50 m on almost every Earthen Peak spawn in bot
   hard-coded) -> **40 s** (Scholar, passed in as `sub(50, 0, 40)`; it was `sub(50, 0, 20)` with the 20 unused). Manikins
   chase about 10 s longer before going back. Logic scripts of Sorceress 316010, Grave Warden 312010, Beetle 205010,
   Steelworker 149010, Artificial Undead 139010: identical. Prisoner 127010 and Supplicant 147010 gained a new
-  `f5900(7) == 66` path straight into battle (logic slot 7 = 66; who sets it not traced).
+  `f5900(7) == 66` path straight into battle (logic slot 7 = 66).
+  - **What sets it (26 Dec, data):** the enemy's own behaviour script, in one of its start modes. The Prisoner's `ai127000` sets
+    it in mode 102 and the Supplicant's `ai147000` in mode 110 (new in Scholar, above). So the spawn's `AIThinkID` chooses it.
+  - Twelve battle scripts (`ai...010` or `020`) test for 66, and each has a behaviour script that sets it. Found by decoding
+    every AI, event and talk script in PC Scholar (538 files). No event or talk script sets slot 7 to 66.
 
 ## 4. Light vs dark: same in both builds (checked 2026-11-02)
 
@@ -85,7 +89,15 @@ enemy is unlit / `Unk32` = 1 and lit; an unlit enemy with range < 27 m sees a ta
 2. else lit if the character's floor collision has a `MapHitBrightnessComponent` whose dark byte is 0 (Scholar
    +0x3c, vanilla +0x20);
 3. else, once a second, lit if a character holding a lit torch (flag at +0x6d4, radius by torch level) is in range
-   with a clear line (Scholar FUN_1401E6EB0).
+   with a clear line (Scholar FUN_1401E6EB0). The radius is 27 m for torch levels 1 to 3, and the answer is kept until
+   the next check.
+
+More of the rule, read on 26 Dec 2026 [code, Scholar only]:
+- A floor with **no** brightness component, or no floor at all, counts as dark, so only a bright region or a torch lights
+  the character.
+- The torch test goes through every character and doesn't leave out the one being checked, so a character's own torch
+  lights it as long as the line from the torch is clear.
+- The torch must be showing its light (status `+0x4C8` bit 53), not only be held.
 
 **Where the dark byte comes from.** `MapHitBrightnessComponent` keeps a pointer to a `HitGroupParam_<map>` row (row id =
 the collision part's hit group, MSB collision part int at entry end - 28, confirmed: every Earthen Peak value is a row
@@ -94,8 +106,8 @@ is event command `1:132151(hit group, state)` (Scholar dispatcher case at 0x1404
 
 **Earthen Peak data** (m10_17_00_00, both builds):
 - HitGroupParam: 12 rows, bytes 0 / 1 identical in both: row 1 = dark by default (01 00), all others lit by default
-  (00 01). Byte 2 is 12 in vanilla, 18 in Scholar on every row; it belongs to the row's other user,
-  `MapHitMaterialSlotComponent`, not the brightness code.
+  (00 01). Byte 2 is 12 in vanilla, 18 in Scholar on every row. It isn't about brightness: in PC Scholar it's how many
+  enemies there can be at once while you stand on that floor (`140419bc0`; read on 27 Dec 2026).
 - Collision parts: 83 in both, type data identical (3 differ only in string padding); hit groups 0 x70, 20, 21, 30 x2,
   40 x3, 50-100 x1. **None in group 1.**
 - `1:132151` appears only in event_m10_18 (No-Man's Wharf) and event_m10_23, identically in both builds; never in

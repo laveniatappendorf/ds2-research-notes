@@ -89,7 +89,9 @@ A **state group** is what the other pages call a group (`g7000`), a **state** is
 
 ### 2. The layout the game's compiler uses
 
-The format does not say where the tables go. The compiler always lays them out in the same order, and writing them in that
+The loader needs the tables in this order: it walks them one after another by the sizes and counts in the file header, then the
+condition-offset lists, and doesn't use the header's table offsets (`140eefee0`). [code; not tried in the game]
+The compiler always lays them out in the same order, and writing them in that
 order is what makes an unchanged script come back identical. All offsets follow from it. [data: 538 of 538 files rewrite
 identically]
 
@@ -139,6 +141,9 @@ Each command call has a **bank**: [data]
 | 5 | conditional command: the first argument is a condition, the rest as the bank-1 command | state lists; 20 command records in the event scripts, 287 in the talk scripts |
 | 6 | call a library state machine: the id is the group to run, and the calling state reads its result as `B9` | state lists |
 | 7 | return a value from a state machine, `7:-1(14)` | **only as pass commands of a condition** |
+
+The game also knows banks 2, 3 and 4, which none of the 538 scripts use: 2 starts another group alongside the current one, 3 stops it, and
+4 sets a variable of the machine (`140995af0`). [code; not tried in the game]
 
 What each command does is on [Script command reference](script-command-reference.md). Commands and functions have separate id
 spaces: command `1:130452` and function `f130452()` are different things.
@@ -231,7 +236,7 @@ states named `n0`, `n1`... (the parse shows `s0`, `s1`). [data]
 
   The `.edd` is **debug data**: a group the mod adds (990000 and the rest) is in no `.edd`, and the game ran those scripts
   with the original `.edd` beside them [live B7, B9, B20d]. The release ships `.esd` files only and Steam's archives supply
-  the `.edd`: the v1.0 package passed a clean install that way. Whether the game reads `.edd` files at all is not known.
+  the `.edd`: the v1.0 package passed a clean install that way. By the code the game never reads them (see the open questions).
   [data; live B49]
 - **A Windows console trap.** Printing the Japanese names raises `UnicodeEncodeError` under the default code page. Start
   Python with `-X utf8` (with `-I`, `PYTHONIOENCODING` is ignored). [seen while checking this page]
@@ -387,7 +392,7 @@ changed. The first copy is kept as `<file>.orig`; `restore` puts it back. This w
 | `esd.py` shows library ids with `esd.ANON` raised | data | run 17 Nov |
 | `.edd` names: 325 event commands, 324 talk, 131 functions; all 195 groups of Majula's event script | data | `tools/edd.py`, run 17 Nov |
 | The record layouts and the header words | data | `tools/esdwrite.py` `read()`, which checks them in every file |
-| The compiler's layout is a design choice we copied; the game's own reading of it | not known | no exe work on the loader |
+| The loader needs the compiler's table order; group order doesn't matter | code | `140eefee0`, `1409931e0`, 27 Dec |
 | ESDLang writes differently from the compiler | inference | from its source, not run |
 | PS3 and 2014-PC files round-trip | data, offline only | 4 Nov run; never loaded in a game |
 
@@ -410,14 +415,24 @@ shared.
 
 ## Open questions
 
-- **Does a condition without markers run the same live?** By the code it should. Write one without them. [untested]
-- **Does the game read the dummy state, or its offset list?** We write both as the compiler does. [untested]
-- **Is any of the 16 header bytes checked?** Write a file with them zeroed. [untested]
-- **Does the game read `.edd` files?** An edited script that disagrees with its `.edd` ran every time; a missing `.edd` was never
-  tried. [untested]
+- **Does a condition without markers run the same live?** By the code it should: `0xa6` does nothing and `0xb7` only ends the
+  expression early. Write one without them. [code; not tried in the game]
+- **Does the game read the dummy state, or its offset list?** Only while loading, when every offset in the file becomes an address.
+  A group's first state and its state count don't include the dummy, so by the code a file without it should run, as long as the header's
+  counts match. We still write both. [code; not tried in the game]
+- **Is any of the 16 header bytes checked?** Not by the loading code we read (`1409945d0` and what it calls to check and convert the
+  file). Code elsewhere wasn't searched. Write a file with them zeroed to settle it. [code; not tried in the game]
+- **What does the loader check?** The tag's second letter must be `s`, so 32-bit scripts are refused. The next word must be 0 or 1, and
+  the two after it have to fit the loader's version, 2. The data header's first word must stay 1, or the loader turns round the bytes of every number
+  in the expressions. [code; not tried in the game]
+- **Does the game read `.edd` files?** It looks like it doesn't. The exe holds no file name ending in `.edd` (searched as plain and
+  wide text). The class for them, `EzStateDebugResourceObject`, is only a name registered at start-up (`141086970`): its working parts
+  aren't in the exe, while the `.esd` class has them all. An edited script that disagrees with its `.edd` ran every time [live]; a missing
+  `.edd` was never tried. [code]
 - **Does a new group run with no row?** [Event script groups](event-script-groups.md) says no (B53 deleted rows and the groups stopped);
   a bank-6 call or `1:130003` as a starter was never tried. [untested]
-- **Does the order of groups in the file matter?** New groups go last, and that worked. [untested]
+- **Does the order of groups in the file matter?** No, by the code: the game goes through the groups until the number matches
+  (`1409931e0`). New groups go last, and that worked. [code; other orders not tried]
 - **Can you add a *usable* menu entry?** Not by script alone: see [NPC menus](../modding-menus/npc-menus.md).
 - **AI scripts.** The writer round-trips them; we never put an edited one in the game. [untested]
 - **Command meanings** are on [Script command reference](script-command-reference.md); the loader and the command handlers in the

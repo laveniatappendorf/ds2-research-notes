@@ -51,7 +51,8 @@ DamageCtrlParam 99987010-99987060, run in the same order: 毒 poison, 出血 ble
 燃焼 burning, 猛毒 toxic. For index 4 there's more: 900500 deals PlayerDamageParam 9051, then 9050 every 0.2 s, and
 the developers named those rows 燃焼-開始 "burning, start" and 燃焼 "burning". The exe's own ailment-type list (UTF-16
 at PC Scholar file offset 0x10ce2a0) has 燃焼 as type 4, the type 900500 sets. Petrification (石化) is a separate type
-there, 10. Which resistance the burning build-up checks isn't traced. (Corrected 2026-11-26: index 4 said petrify,
+there, 10. The burning build-up is damage type 10, and in PC Scholar's code that type uses the character's **fire** defence,
+absorption and guard (`enemy-damage-type-ids.md` in the PC Scholar notes; checked for PC only). (Corrected 2026-11-26: index 4 said petrify,
 with no source given. The correction started from checking our notes against the SpEffect script dumps on
 LordRadai's GitHub. Every value here comes from our own reading of the game's files.)
 

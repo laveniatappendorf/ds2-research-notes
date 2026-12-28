@@ -78,13 +78,14 @@ The row is 48 bytes. We copy Shaded Ruins' row 29650 and edit it. All other fiel
 | Field | 3650 | 10685 | Notes |
 |---|---|---|---|
 | `area_id` | 40030000 | 20100000 | The map: m40_03, m20_10. The bonfire warp finds the map through it; the id's own digits mean nothing [live B2, B55]. |
-| `icon_id` | 10320000 | 20100000 | The travel menu's group and its area picture `ic_area_<9 digits>.tpf` [inference: the project's reading; every non-zero `icon_id` in the game names an existing area picture]. The Chasm has no area picture, so 3650 uses the Shaded Woods group, as Shaded Ruins does. The memory has its own (20100000). 3650 was listed under Shaded Woods [live B2]. |
-| `Unk03` | 10320000 | 20100000 | Equal to `icon_id` in all but three game rows (17665, 19665 and Shaded Ruins' 29650, whose value is 10040000). We set both to the same number, so the live test cannot say which of the two decides the group. Role of `Unk03` unknown. |
-| `menu_sort_id` | 83 | 15 | Order in the menu. All 83 game rows have different values; 83 and 15 were unused. Whether duplicates matter is untested. |
+| `icon_id` | 10320000 | 20100000 | The travel menu's group and its area picture `ic_area_<9 digits>.tpf` [code, 27 Dec: `14017ddd0` lists the rows whose `icon_id` is the chosen area's number, 32 at most]. The Chasm has no area picture, so 3650 uses the Shaded Woods group, as Shaded Ruins does. The memory has its own (20100000). 3650 was listed under Shaded Woods [live B2]. |
+| `Unk03` | 10320000 | 20100000 | Equal to `icon_id` in all but three game rows (17665, 19665 and Shaded Ruins' 29650, whose value is 10040000). It isn't used for the group: it's the place name (a `mapname.fmg` id) the save slot shows when the stored respawn is this bonfire (`14019c190`) [code, 27 Dec; not tried in the game]. |
+| `menu_sort_id` | 83 | 15 | Order in the menu. All 83 game rows have different values; 83 and 15 were unused. By the code, two with the same value just stay in id order [code, 27 Dec; not tried]. An area is placed by the highest value among its listed bonfires. |
 | `bonfire_lit_flag` | 0 | 0 | See below. |
 | `can_burn_ascetic` | 1 | 1 | As the template. Untested on a new bonfire. |
 | `can_burn_effigy` | 1 | 1 | As the Forest's Cardinal Tower row. |
-| `fog_door_id`, `Unk10`, `Unk11` | 0 | 0 | Zero, as Shaded Ruins' row. The Forest's rows carry values here; their meaning is unknown. |
+| `fog_door_id` | 0 | 0 | The area number the bonfires of one area share: the Human Effigy's timer, the area's enemy total and the burning rule go by it [code, 26 Dec; not tried in the game]. Zero, as Shaded Ruins' row. |
+| `Unk10`, `Unk11` | 0 | 0 | Numbers of two script global variables that the Effigy check compares with the bonfire's cycle; 0 = not used ([Bonfire lit state](bonfire-lit-state.md)) [code, 26 Dec; not tried in the game]. Zero, as Shaded Ruins' row. |
 
 **`bonfire_lit_flag` is not the lit state.** [data] Its values equal the per-area "boss defeated" world flags
 (`BossBattleParam`'s `map_clear_global_event_flag`), shared by every bonfire in an area: Cardinal Tower and its
@@ -275,19 +276,20 @@ These are the choices the Boss Arena made. A different mod can choose differentl
 7. **Checkers that knew the old landing.** [live B56 aside] Two of our arrival checkers still expected the old
    landings for the two specials after B54 and B55. Any test that knows a boss's arrival point must learn the new one.
 8. **Not lit on arrival.** [live B2 step 2] A warp to a new bonfire arrives *unlit*, and the player lights it by hand.
-   The travel menu follows the lit bit (level & 1) [code]. See [Bonfire lit state](bonfire-lit-state.md) for the Cheat
+   The travel menu follows the lit bit (level & 1), except that event flag 201700 adds the unlit ones as "???" [code]. See [Bonfire lit state](bonfire-lit-state.md) for the Cheat
    Engine route.
 
 ## The saves and uninstall risk
 
 The bonfire id lives in saves: the list entry (level byte, by id) and the respawn record {map, kind 0, id} both name
 it [code]. A save that last rested at a mod-only bonfire, loaded **without** the mod, names a bonfire the game does
-not have. What happens is **untested**.
+not have. By the code, a death then puts you at the zero point of the stored map, in the void, over and over, while a
+Darksign, Bone or Feather takes you to the start of Things Betwixt. That's **untested**; the details are in
+[The respawn point](respawn-point.md).
 
 - **Nearest evidence.** A record of kind 1 that named an event location the game did not have sent every respawn to
   the map's origin, in the void: the 4 Nov death loop [live, 4 Nov session]. The kind-0 case with an unknown bonfire
-  id was never tried. The respawn builder (`FUN_140184660`) falls back to Things Betwixt only when bonfires 4650 and
-  2650 are both unknown [code]. See [The respawn point](respawn-point.md).
+  id was never tried.
 - **The list entry.** An entry with no row to restore into is probably ignored, because the load side restores by id
   [inference].
 
@@ -312,7 +314,7 @@ only new instance rows are ours [code]. Keeping them stable is by convention.
 | Lit bit = level & 1; cycle = level >> 1 | Save writer | code `FUN_14017e540` |
 | No lit flag needed | Our rows carry 0 and were lit by hand; game rows with 0 exist; the field equals a boss flag | live B2, A5; data |
 | The landing rule: 1.1 m behind, part height | Measured on a moved bonfire | live B6 |
-| The six dropped rows share `icon_id` 0 and have no instance row; the area check is in code | Read from the params; code per the 10 Nov session | data 17 Nov; code `FUN_1403bf9b0` |
+| A row is dropped only when its map isn't in the game's list | The builder tests nothing else. The six dropped rows also share `icon_id` 0 and have no instance row, but that isn't why | data 17 Nov; code `FUN_14017ec50`, `FUN_1403bf9b0` |
 | MSB writer rebuilds all 28 PC maps byte-identical | `tools/msbwrite.py roundtrip` | data, 17 Nov |
 | The picture's texture name is in the file once at offset 36 | Read in four files | data, 17 Nov |
 | Names exist in all 12 text folders | Read back | data, 17 Nov |
@@ -342,12 +344,12 @@ only new instance rows are ours [code]. Keeping them stable is by convention.
 - **An Ascetic at a new bonfire.** `can_burn_ascetic` is 1; whether the area's level goes up is unchecked [untested].
 - **The picture.** Is it drawn, and what happens with no file? [untested] Boss portraits instead of copied pictures
   need a TPF writer and a DXT5 encoder [untested].
-- **Which of the three conditions drops a row** (map not loaded, `icon_id` 0, no object)? [untested]
-- **The role of `Unk03`, `Unk07`, `Unk10` and `Unk11`**, and whether two rows with the same `menu_sort_id` misbehave.
+- **Which condition drops a row?** Answered 27 Dec 2026 from the code: only a map the game doesn't list.
+- **The role of `Unk07`** in the instance row. `Unk03`, `Unk10`, `Unk11` and equal `menu_sort_id` values were answered from
+  the code on 26 and 27 December (see the field table).
 - **The uninstall case itself:** a save at a mod-only bonfire loaded without the mod [untested].
-- **Lighting at load.** Commands `1:131631` and `1:131632` ("touch OBJ"; no game script uses them) on the new bonfire
-  might light the one in the current map. Left untested by choice [untested]. A brand-new save would still start with
-  none lit.
+- **Lighting at load.** The commands `1:131631` and `1:131632` ("touch OBJ"; no game script uses them) looked like a way to
+  light the one in the current map. By the code they aren't: they reach the object's damage part, not the bonfire. [code]
 - **More bonfires.** The same pieces would give each Throne of Want fight its own travel entry. Drangleic Castle also
   has one existing bonfire (21665, Under Castle Drangleic) that no arena entry uses, so it could be moved for one
   instead [untested idea].

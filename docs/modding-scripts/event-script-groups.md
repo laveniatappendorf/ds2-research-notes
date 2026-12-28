@@ -14,7 +14,8 @@
   its row; the script is not touched), *patch* a FromSoftware group (edit its states in the script). [live B9, B53]
 - **Keep the first state empty.** The first state (`s0`) only moves on to the next. Our first build put two enemy-removal
   commands in `s0` and they did nothing; the same commands one state later worked. All 2,183 top-level groups in the
-  game's 28 PC event scripts start that way. We do not know the mechanism. [live B9; data]
+  game's 28 PC event scripts start that way. The game never runs the first state's entry commands in a top-level group
+  (section 3). [live B9; data; code]
 - **Changes load with the map, with no game restart.** Build while the game runs, then load the map again. [live B13, B54]
 - **Use ids 990000-990999 for new groups.** No script of the game (event, talk or AI, 538 files) has a group in that block.
   [data]
@@ -40,19 +41,20 @@ The row (paramdef `EVENT_PARAM`, size 16): [data]
 
 | Field | Offset | What we know |
 |---|---|---|
-| `event_id` | +0x00, s32 | The group the row starts. We set it equal to the row id every time (see Open questions) |
-| `flag_id` | +0x04, s32 | **Not always a flag.** Our load rows use 0. On the Giant Lord memory's rows it holds an object instance id (3010: the statue head, 20101050) and a generator id (111247: 656). Gilligan's ladder rows hold 10044000 [inference: "an id the group is about"] |
-| `Unk08`, `Unk09` | +0x08, +0x09 | 0 on all rows we use. Non-zero only on 78 rows of the game (all `Unk0B` 4, `Unk0D` 7, ids 80000 and up) |
-| `Unk0A` | +0x0A | 0 on ours. 1 on 174 of the game's 2,383 rows |
-| `Unk0B` | +0x0B | **Our "kind".** 1 on our load rows, 3 on our list-pick rows. In the game: 1 on 283 rows, 2 on 2,014, 3 on 8, 4 on 78 |
-| `Unk0C`, `Unk0D` | +0x0C, +0x0D | 0 and 6 on our load rows; 1 and 5 on our list-pick rows |
+| `event_id` | +0x00, s32 | The group to run. Usually the same as the row id. Other scripts and lists name the **row id**, not this (section 2) [code] |
+| `flag_id` | +0x04, s32 | **Not a flag, despite its name.** It's the id of what the group belongs to; `Unk0C` says what sort of thing that is. Our load rows use 0. On the Giant Lord memory's rows it holds an object instance id (3010: the statue head, 20101050) and a generator id (111247: 656). Gilligan's ladder rows hold 10044000 [code, data] |
+| `Unk08`, `Unk09` | +0x08, +0x09 | The bonfire, for kind 4 rows only [code]. 0 on all rows we use. Non-zero only on 78 rows of the game (all `Unk0B` 4, `Unk0D` 7, ids 80000 and up) |
+| `Unk0A` | +0x0A | Which of two loaded script files holds the group [code]. 0 on ours. 1 on 174 of the game's 2,383 rows |
+| `Unk0B` | +0x0B | **The kind.** 1 and 2 start when the map loads, and start again after a bonfire rest. 3 starts only when something asks for it. 4 starts for its bonfire after a Bonfire Ascetic, and at load when that's still due. The code that starts events treats 1 and 2 alike [code]. 1 on our load rows, 3 on our list-pick rows. In the game: 1 on 283 rows, 2 on 2,014, 3 on 8, 4 on 78 |
+| `Unk0C` | +0x0C | What `flag_id` is: 0 nothing, 1 an object, 2 a character, 3 a point [code]. 0 on our load rows, 1 on our list-pick rows |
+| `Unk0D` | +0x0D | Flags. 2: also runs while the player is dead. 4: also runs during a cutscene. 1: in another player's world, the question `f140002` waits for the session's answer instead of taking your own; ignored for groups that belong to a character or a point [code]. 6 on our load rows, 5 on our list-pick rows |
 | `Unk0E`, `Unk0F` | +0x0E, +0x0F | 0 |
 
 What we copy. Load rows: the Forest's group 14010 (developer label "salamander ground-flame damage immunity", a group the
 game runs at every Forest load): flag 0, `Unk0B` 1, `Unk0C` 0, `Unk0D` 6. [live B9] List-pick rows: Gilligan's ladder row
 111095: flag 10044000, `Unk0B` 3, `Unk0C` 1, `Unk0D` 5. [live B36c, B57] See
-[Adding dialogue options](../modding-menus/adding-dialogue-options.md). We never changed the meaning of a kind byte and do not know what
-they mean [untested].
+[Adding dialogue options](../modding-menus/adding-dialogue-options.md). The meanings in the table were read in the exe on 27 December 2026; we
+haven't tried other values in the game.
 
 What the game's own files look like, recounted over the 28 PC event scripts and their `EventParam` files (originals): [data]
 
@@ -60,7 +62,8 @@ What the game's own files look like, recounted over the 28 PC event scripts and 
   row's `event_id`. Four are not (a spare queen's portrait, a wyvern fly-by, an armour-shop object placement and a
   herald erase check). We do not know whether those four ever run.
 - 2,383 rows. On 200 of them the row id differs from `event_id`. In 155 of those the `event_id` names a **talk-script**
-  group, not an event-script group, so rows also start some talk groups [inference from the names].
+  group, not an event-script group: byte `+0x0A` = 1 makes the row use the map's talk file. 174 rows have it, all owned by a
+  character, and each one's `event_id` is a group in that file. Five of those numbers are in the event file too. [code, data]
   Every row we added or deleted has row id = `event_id`.
 - 1,385 rows have a non-zero `flag_id`, 998 have 0.
 - All 28 files rebuild byte for byte with `tools/paramrows.py`, which is why it is safe to add or delete rows with it.
@@ -69,16 +72,20 @@ What the game's own files look like, recounted over the 28 PC event scripts and 
 
 | Starter | Row of the started group | Example | Evidence |
 |---|---|---|---|
-| **The map's load** (every load, since the row has flag 0) | flag 0, kind 1 / 0 / 6 | Every arena group; the Forest's 14010 | [live B9, B10-B19, B39] |
+| **The map's load** (every load) | flag 0, kind 1 / 0 / 6 | Every arena group; the Forest's 14010 | [live B9, B10-B19, B39] |
 | **A pick in the N-choice list** (the row's `esd_event_id`) | flag 10044000, kind 3 / 1 / 5 | Gilligan's ladder groups; our 56 list rows | [live B36c, B57] |
 | **Another group**, with `1:130003` (【システム】他のイベントを実行, "execute another event") | kind 3 | In the Giant Lord's memory, group 2000 starts 2012 and 2013 | [data] |
 
 - `1:130003` is used twice in all the event scripts, so it is a rare route. [data]
 - Of the game's 8 kind-3 rows, five are known to be started by something else (the three ladder builders by a list pick,
   the two fireball launchers by group 2000). The other three (two duel starters, a prisoner's song) have names that read
-  as "on request". So kind 3 looks like "start on request", and a kind-3 row probably does not start at load.
-  [inference] We never checked whether our own kind-3 groups also run at load; their first real state tests a flag that
-  only the list sets, so it did not matter.
+  as "on request". The code agrees: at load every event starts out stopped, and a stopped event of kind 3 or 4 stays
+  stopped until something asks for it. [code: `140196b80`; not tried in the game]
+- **`1:130003` looks for the row id**, then runs whatever `event_id` that row names. So a group started this way needs a row.
+  The search assumes the rows are in ascending order, so keep them sorted. [code: `140195c40`]
+- **Groups start in row order.** Each frame the game goes through the rows from first to last, so the group with the lower
+  row id acts first. Ours (990000 and up) come after the game's, which fits the Wharf race below. A group starts one frame
+  and first runs on the next. [code: `1401959c0`]
 - **A map that is streamed in runs its event scripts.** While the player was in Najka's map, the Royal Rat Authority's map
   next door loaded in the background and ran its groups. [live B39]
 - A group has no memory between loads. At each load it starts again at `s0`. [live B9, B10-B19: every load of an arena
@@ -99,8 +106,11 @@ Our first new group, B9, followed the same shape but put the removals (`1:131731
 enemies were still there. Moving the removals to `s1` removed both on arrival. The same two commands had worked when
 added to state 2 of the game's own group 14010 (B7, B8). [live B7, B9]
 
-What we **do not know** is why. Either the entry of a first state does not run, or it runs before the enemy generators
-exist. One observation cannot tell them apart. [inference] The rule stays: nothing in `s0`.
+The reason is in the exe: a top-level group is made with its "run the first state's entry" switch off, so the game goes
+straight to that state's conditions. A group called from another group (`6:`) is made with the switch on, so its first
+state's entry does run. Commands placed on `s0`'s own condition should run too, because the game runs a condition's
+commands whenever it takes it. [code: `140b1f230`, `1409859c0`, `140985150`, `1409925d0`; read 27 December 2026, not
+tried in the game] The rule stays: nothing in `s0`.
 `tools/choices.py` `spec_group()` refuses a group whose first state has commands.
 
 ### 4. A group's life: states, conditions, time
@@ -112,6 +122,10 @@ exist. One observation cannot tell them apart. [inference] The rule stays: nothi
 - `f3()` is the time in the *current* state, in seconds, not since the group started. The arena group's clear step
   waits `f3() > 7` in a state it entered 1 s after the kill, so the warp comes about 8 s after the kill flag. [data,
   `tools/arenamod.py`; live B10: kill 17:07:37, flag cleared 17:07:38, Majula 17:07:48 including the load]
+- **A group waiting on a group condition is asleep.** Once a state sets a `1:140xxx` condition, the game doesn't look at the
+  state's exits again until one of its condition groups is met. A timer or flag test beside it is only looked at on the way
+  in. Leaving the state clears the conditions. So `f3() > 3` next to `f140001(0)` doesn't work as a time limit. If you need
+  one, use the game's own timer condition, `1:140511`, in a second group. [code: `140196b80`, `140183cb0`; not tried in the game]
 - Commands go in a state's entry list. We never used exit or while lists.
 - A top-level group returns nothing. It reaches other groups only through flags, through `1:130003`, or by calling a
   library group (bank 6, which does return a value).
@@ -180,7 +194,7 @@ own load groups use, copied byte for byte from one of them (Majula's group 11141
 
 | State | Entry | Moves on |
 |---|---|---|
-| `load` | `1:140402(0, 1, 0)` (【グループ条件：マップ】プレイヤーがマップ内にいる判定, "group condition: the player is in the map") | `f140001(0)` (【グループ条件】グループ条件を満たす, "the group condition is met") to `go`; `f3() > 3` to your stand-down state |
+| `load` | `1:140402(0, 1, 0)` (【グループ条件：マップ】プレイヤーがマップ内にいる判定, "group condition: the player is in the map") | `f140001(0)` (【グループ条件】グループ条件を満たす, "the group condition is met") to `go` (ours also have `f3() >= 3` to a stand-down state, which by the code never fires; see below) |
 | `go` | the logic that must run only in this map | |
 
 - The game's 247 uses of `1:140402` are in 242 groups (40 of them top-level, the rest in library groups). The argument
@@ -189,8 +203,9 @@ own load groups use, copied byte for byte from one of them (Majula's group 11141
 - The mod's groups that wait this way: the run guard, each arena group's token and stale reloads (wait, clear, 1 s,
   reload), Majula's rush check (Majula streams in near the Forest, Heide and the Shaded Woods), the arrival restore /
   repair group (990006, B57) and the B56 probe. [live B39, B57, B56]
-- Give the wait a time limit (3 s in ours) and a safe exit. A neighbour that never becomes "the player's map" then does
-  nothing. [design; live B39]
+- Ours also have a 3 s time limit (`f3() >= 3`) with a safe exit. By the code it never fires (section 4): in a neighbouring
+  map the group sleeps until the player walks in, then takes the "in the map" exit. A neighbour the player never enters
+  still does nothing, which is what B39 showed. [code; live B39]
 
 ### 8. State across loads and maps
 
@@ -206,8 +221,8 @@ own load groups use, copied byte for byte from one of them (Majula's group 11141
   compare equal to a later read, even in the same load"), so the first guess, that variables do not survive a map load,
   was **withdrawn**. [live B50, B50b, B50c] **3 Dec 2026:** the comparison was meant as `>`, but `tools/esdwrite.py`
   wrote opcode 0x94, which the game runs as `>=`; with the stored copy equal to the count it was true at once. So the
-  variable was never shown to misbehave. [code] [inference: not re-run] Whether variables survive a map load was never
-  tested on its own. We use flags. See [Detecting a player death in a script](detecting-death-in-scripts.md).
+  variable was never shown to misbehave. [code] [inference: not re-run] By the code, global variables are saved and survive a map
+  load, but that was never tested on its own. We use flags. See [Detecting a player death in a script](detecting-death-in-scripts.md).
 
 ### A. Add a new group
 
@@ -357,8 +372,8 @@ See [Script command reference](script-command-reference.md).
 | Our two row kinds both start groups (load; list pick) | live | B9; B36c, B57 |
 | Deleting the Rat, Bell Keeper and Forlorn spawn groups removes the invaders | built, not observed | rollout notes, 5 Nov |
 | Deleting 12000 removes the 5-minute limit | built, not observed | B53 optional step |
-| The mechanism behind the empty first state | not known | B9 shows only the effect |
-| Rows with a different `event_id` start talk groups | inference | names in the data |
+| Why the first state must be empty: a top-level group is made with its "run the first state's entry" switch off | code | section 3 (`140b1f230`) |
+| Rows with byte `+0x0A` = 1 start talk groups | code, data | 174 rows, all found in the talk file |
 
 ## Tools
 
@@ -379,19 +394,14 @@ All in the project's `tools/` folder.
 
 ## Open questions
 
-- **Why is the first state's work lost?** Put one flag-set in `s0` of a throwaway group and read the flag: if it comes on,
-  the removals ran before their generators existed; if it does not, the first entry is skipped. [untested]
-- **Do commands on `s0`'s condition run?** (Pass commands: 0 of 2,183 vanilla groups use them.) [untested]
-- **What do the kind bytes and `flag_id` do?** Does a non-zero `flag_id` make a load group run once, as a "done" flag? We
-  only ever used 0 for load groups. [untested]
-- **Does the game match on the row id or on `event_id`?** We never made them differ. [untested]
-- **Does a kind-3 group also start at load?** [untested]
-- **In which order do the groups of one map start at load?** The Wharf race suggests the game's groups come first.
-  [untested]
+- Six questions that stood here (the lost first state, commands on `s0`'s condition, the kind bytes and `flag_id`, row id
+  or `event_id`, kind 3 at load, start order) were answered from the exe on 27 December 2026; see sections 1 to 3. None of
+  the answers has been tried in the game.
 - **Does disabling group 12000 really remove the 5-minute limit?** And are the three invaders and the Forlorn gone?
   Both are single sessions of waiting or walking. [untested]
-- **Do script global variables survive a map load?** [untested; see section 8]
-- **Is there an engine route that starts a group with no row** (a bank-6 call, `1:130003`)? [untested]
+- **Do script global variables survive a map load?** By the code, yes; not tried in the game (section 8).
+- **Is there an engine route that starts a group with no row?** `1:130003` needs a row. A bank-6 call doesn't: the called
+  group runs inside the caller. [code]
 
 ## Related pages
 

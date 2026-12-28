@@ -166,8 +166,9 @@ back to 598 by the game, shows up in the logs as fake HP changes, not hits).
 [i-frame rule](../mechanics/agility-iframes.md), 15 means 85 to 87 AGL. The real stats weren't noted. The results below don't
 depend on them.
 
-**Frame order (code, GameManagerImp update FUN_1401bf200):** characters part 1 -> PXWorld [+0x660] step (FUN_140bc0e90:
-pre-step listeners, hkpWorld step; FUN_140bc0f20: post-step listeners) -> characters part 2. Each frame's snapshot is
+**Frame order (code, GameManagerImp update during play, 0x1401bf810):** characters part 1 -> PXWorld [+0x660] step (FUN_140bc0e90:
+pre-step listeners, hkpWorld step; FUN_140bc0f20: post-step listeners) -> characters part 2 -> hit manager. (Until 27 Dec 2026
+this named FUN_1401bf200, which has the same order but runs before play starts.) Each frame's snapshot is
 read ~6 ms after GameManagerImp +0x104 (a frame counter, +1 per game frame) moves, checked by a second read (2 of
 7,722 frames unstable).
 
@@ -223,8 +224,21 @@ end of N-1" (what the step at N sees):
   L109 part C.
 - In effect, i-frames end one frame early against an ongoing contact. Likely mechanism, read in code on
   24 Dec 2026: the PXBullet hit list (FUN_140bdd280) reports a contact that has just ended as "still touching" for one more
-  update, and that is judged with the new update's i-frames. It fits all five ghost hits; no test has isolated it. See
+  update, and that is judged with the new update's i-frames. It fits all five ghost hits. See
   [the Network Test and exact frame edges](../network-test/frame-edge-rounding-nt.md).
+- **Tested on its own, 27 Dec 2026 (L109, run A1): it happens every time.** Scope: PC Scholar 1.0.3.0, one attack (Sir Alonne, 168000420), standing still, i-frames held on and dropped by a tool, about 60 fps. All 20 tries were clean:
+
+  | I-frames end | Hit | Blade on the first free game frame |
+  |---|---|---|
+  | right after the last frame the blade touches | **10 of 10**, on the first free frame | 48-80 cm clear |
+  | one game frame later | **0 of 10** | 90-174 cm clear |
+
+  In all 10 hits the game's own contact entry was already gone when the damage showed, and the blade was far beyond the 5 cm at which Havok lets go. So Havok holding
+  on to the contact isn't the cause, and the hit list's extra report (code) fits. Not covered: 30 fps. (A real roll: see below.)
+- **The same with real rolls, 27 Dec 2026 (L120).** PC Scholar, 120 AGL, about 6 % load, about 60 fps, the Old Knight attack below, player rolling at him, nothing writing the i-frames. 57 rolls touched: last touch on
+  i-frame 31 (the last), 10 of 10 hit, always one game frame later with the blade 25-60 cm clear; on i-frame 30, 0 of 5; on 25 to 29, 0 of 25; after the i-frames, 17 of 17. The body was moving, so the late hit doesn't need a still player.
+- **The same on a second enemy, 27 Dec 2026 (L109, run K1).** Old Knight with the ultra greatsword (EnemyParam 330010, attack 13, hitbox 133001310), same method and build: i-frames
+  ending right after the last touch, **10 of 10** hit (blade 33-42 cm clear, contact entry gone); one game frame later, **0 of 10** (93-132 cm clear).
 
 **5. Start of roll (checked 2026-11-07, same logs, 46 windows, all 15 frames; counter 1,1,1,2,2,2,1 x 9):**
 - No HP drop on any frame with the counter on, and no extra protected frame before it: the counter is used as is.
@@ -249,16 +263,51 @@ end of N-1" (what the step at N sees):
 Caveats: two enemy types, one character, 12 boundary hits and 12 clean hits; ~59 fps; phantoms and PS3 builds not
 tested.
 
+## How soon a hitbox can hit the same target again (26 Dec 2026, code, not tested in the game)
+
+PC Scholar 1.0.3.0, `1403b1870` and the lists it keeps. Every hit writes down who hit whom, in two lists:
+
+- **List 1, by attack key** (`1403b31d0`). The key is the damage row's `+0x08` (`damage_id_origin`). While the target is listed, no hitbox of that attacker with the same key can
+  hit it. A key of 0 skips this list. 508 of the 1,845 damage rows that weapon moves use have a key.
+- **List 2, by hitbox** (`1403b3270`). This one always applies.
+
+**How long an entry lasts:** `cycle_period` seconds. With 0 it never runs out, so the hitbox hits each target once. List 2's entries go when that hitbox closes (`1403b4260`), and
+list 1's when the last open hitbox with that key closes (`1403b4930`, `1403b4390`), unless the hitbox was made with an extra hold time.
+
+**What follows:**
+
+- **The first hit is immediate,** and each target has its own timer.
+- **Repeats come on whole game frames.** The timer loses one frame's time per update and ends when it drops below 0. When the period is an exact number of frames, rounding decides
+  whether it takes one more. Worked out in 32-bit floats:
+
+  | `cycle_period` | At 60 fps | At 30 fps |
+  |---|---|---|
+  | 0.1 s | 7 frames (0.117 s) | 3 frames (0.100 s) |
+  | 0.15 s | 10 (0.167 s) | 5 (0.167 s) |
+  | 0.2 s | 13 (0.217 s) | 7 (0.233 s) |
+  | 0.25 s | 16 (0.267 s) | 8 (0.267 s) |
+  | 0.3 s | 18 (0.300 s) | 10 (0.333 s) |
+  | 0.5 s | 30 (0.500 s) | 16 (0.533 s) |
+
+- **It's game time, not animation time,** so a slower swing gives a repeating hitbox more hits.
+- **Back-to-back windows hit again** when the row's key is 0, because each window makes a new hitbox. Two hitboxes with different keys can both hit the same target.
+- **At most 64 entries per list.** When a list is full, new hits aren't written down.
+
+Not checked: what the damage code does with two hits on one target in the same frame, and where the hold time (`+0x10C` of the hitbox record) is set.
+
 ## Still open
 
 - Phantom timing live (Force, a twinblade two-hand light, a map hazard): from the video, expect HP on the
   drawn-contact frame.
+- **What keeps a contact listed one frame after separation is the game's own hit list (code, 26 Dec 2026).** `140bdd280` sends
+  "still touching" for each listed contact *before* it checks whether the contact has ended, so an ended one is reported once
+  more, then removed. Havok's side isn't needed to explain it.
 - Why 31617 / 31750 / 72761 hit a frame after the physics touch; what keeps a contact listed one frame after
   separation (the PXBullet hit list FUN_140bdd280 or Havok's contact persistence). Possibly one cause: the hit list
   being a frame stale.
   - Likely explained since (18 Nov) by [contact margin](contact-margin-pc.md): Havok reports a shallow first contact
     one frame late. Not re-checked, because these hits were measured on the ragdoll, not the hit model.
-- A controlled i-frame hold / release (write +0x5F0) would give boundary hits on demand.
+- A controlled i-frame hold / release (write +0x5F0) would give boundary hits on demand. **Done 27 Dec 2026** (L109 run A1, section 4).
 - Leading edge (DS2 i-frames "come out early"): plan in [leading-edge test plan](../tools/leading-edge-test-plan.md) (2026-11-07, not run).
 - Grabs: ANSWERED live 18 Nov ([grab timing](grab-timing-pc.md), Ogre).
   - Same lag as normal hits: caught on the first physics frame with real overlap, 1 frame after the drawn touch.

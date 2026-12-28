@@ -320,9 +320,12 @@ Retail has 31 sorcery (29), 32 miracle (26), 33 pyromancy (21), 34 hexes (10, sc
     32172000, Flame Lash 33121000, Swollen Fireball 33141000 and Dark Orb 34121000.
 
   None of those ten ids exists in retail's SpellParam.
-- **Retail may never load it.** A string search of the retail EBOOT finds "PlayerStatusParam" (UTF-16, at
+- **v1.00 doesn't load it by name.** A string search of the retail EBOOT finds "PlayerStatusParam" (UTF-16, at
   0x17fe880) but no "DbgPlayerStatusParam", in plain text or UTF-16. So the table may be developer data left in
-  the regulation file. How the game picks which params to load was not traced, so this is not certain.
+  the regulation file. How the loading works was read on 26 Dec 2026: v1.00 takes an index into a built-in list of names
+  and builds the path `param:/<name>.param` from it (`FUN_00a00c2c` for 23 damage params, `FUN_00a00cb4` for 4 bullet
+  params, `FUN_00a00d30` for 82 character params). Other params have their whole path written out in the exe. The debug
+  table's name is in neither place. The demo has the same kind of name list; its loading code wasn't read.
 - **The demo has no DbgPlayerStatusParam.** 29 of the debug table's row ids (3000 and 300101000-300128000) are
   also rows of the demo's own PlayerStatusParam, which has 289 rows. Rows 900-949 are not among them, and the demo's
   rows hold none of the ten spell ids.

@@ -15,11 +15,11 @@ it. The NG+ spot check is still open (see Open questions).
 
 - **NG+ enemies are extra rows in the same `GeneratorParam`, not a separate param.** The gate is a small number in
   `AppearanceEventID` (1 to 8), or an event flag with a 2 in the next field. 79 rows carry 2, 25 carry 3, 7 carry 8;
-  34 carry 1: the 23 in the Dark Chasm of Old behave as "always", the other 11 look conditional. [data] [inference]
+  34 carry 1: the 23 in the Dark Chasm of Old have no condition, and the other 11 mean "at most 1", so NG only. [data] [code]
 - **The gate is an intensity total, per bonfire.** The total is the bonfire's Ascetic cycles (`byte >> 1`) plus the
   character's own cycle number, capped at 8. A generator names its bonfire in `MapObjectBonfireID`, which is not always the
-  bonfire the player rests at. [code] That the generator's `AppearanceEventID` is the number it is compared with is our
-  reading. [inference]
+  bonfire the player rests at. [code] `AppearanceEventID` is the number it's compared with when the row's condition code is 22 or 23. With 25
+  or 26 only the character's own cycle counts, so an Ascetic doesn't change those rows. [code]
 - **To set a tier by hand, write `(n << 1) | 1` to the bonfire's level byte** for `n` extra cycles: 3, 5, 7 ... 15. The
   older rule "level 2 = NG+, level 3 = NG+2" is wrong: 2 is one cycle and unlit; 3 is the same cycle, lit. [code] See
   [Bonfire lit state](bonfire-lit-state.md).
@@ -68,18 +68,21 @@ Why value N reads as "present once the intensity reaches N":
   no condition, and the Darklurker passes in NG. [data] [live B19] The other 11 value-1 rows carry byte 23 or 26
   instead, and the value-2 rows beside them carry 22 or 25 (the Copse's torturers 5010-5013 beside their black-phantom
   copies 5014-5017, the Chariot's 8000 beside its phantom 8001); see [GeneratorParam fields](generatorparam-fields.md). So an
-  earlier project note's "1 = NG only" probably holds for those twins: NG-only against NG+-only, not standing together
-  in NG+. The bytes are [data]; that reading is [inference]; nobody has looked in NG+.
+  earlier project note's "1 = NG only" holds for those twins: the first needs a total of 1 or less and the second 2 or more, so only one
+  can appear. [code] The Copse's eight torturers use 26 and 25, which look at the character's cycle alone: an Ascetic
+  there doesn't swap them. The Chariot's pair use 23 and 22, so an Ascetic does. [code] Nobody has looked in NG+.
 - **10, 30 and 50 are not tiers.** If they were compared with the same `>=` against a total that tops out at 8, those 115
-  rows could never spawn, yet they are the ordinary population of Black Gulch, Things Betwixt and the Shaded Woods. We do
-  not know what these values mean. Their condition byte is 1 for 30 and 50, the byte of an unconditional row, and 4 for
-  10 [data], so 30 and 50 probably have no condition; what they gate is unknown. [inference]
+  rows could never spawn, yet they are the ordinary population of Black Gulch, Things Betwixt and the Shaded Woods. With condition code 1
+  (106 of the 107 rows with 30 or 50) the number isn't used at all. The Shaded Woods' 10 comes with code 4: you have to be at least 10 m
+  away. One row in Aldia's Keep (3100) has 50 with code 5: nearer than 50 m. [code] [data]
 
 **A flag plus a cycle.** When `AppearanceEventID` is an event flag (100 and up), the cycle can sit in
 `PreviousHostileEventID1` or `2` (+0x14, +0x18). Seven rows in four maps have a 2 there: the Wharf's 4550 (flag
 118000010, the ship), the Forest's 1800 and 9000, the Copse's 4122 and 4200, Things Betwixt's 7000 and 7010. Four castle
 rows (1050 to 1053 in m20_21) hold 15, and two of them also a 2. [data] The community enemy sheet tags the Wharf's, the
-Forest's and the Copse's five as "(NG+)", so "this flag and intensity 2" is the likely reading. [community] [inference]
+Forest's and the Copse's five as "(NG+)". [community] The code agrees on the 2: it's a second or third condition, "intensity at least 2".
+The castle's 15 is a distance: every player has to be at least 15 m away. The Forest's 1800 and 9000 and the Copse's 4122 and 4200 don't start
+with a flag but with an area: someone has to be standing in it. [code] [data]
 
 ### The intensity total [code]
 
@@ -102,9 +105,10 @@ The event-function dispatcher has four consecutive cases, in the order of the `.
 bonfire count"), `FUN_1403ba1a0` (`f132243` 篝火周回数取得, "bonfire cycle") and `FUN_14005ba50` (`f132244` 合計周回数取得,
 "total cycle"). The last caller sits at `+0x460182`. The match is by order and shape, not traced through the table. [code]
 
-What we did not find: the code that feeds `AppearanceEventID` to the three methods. A small condition interpreter near
-`+0x4125f0` calls those slots by index, but no one traced where its condition records come from. So "value N means total
->= N" rests on the data and the `>=` method, not on a seen call. [inference]
+**How `AppearanceEventID` gets there.** `FUN_1404125f0` tests a spawn row's conditions: a code byte for each of up to three (+0x0D to
++0x0F) picks the test, and `AppearanceEventID` and the two fields after it are the numbers. Codes 22, 23 and 24 are "total is at least, at
+most, exactly this". `FUN_140413280` runs it on every waiting spawn point's row. So "value N means total >= N" holds for the rows with
+code 22. [code, 27 Dec 2026] The full list of codes is in [Generator fields](generatorparam-fields.md).
 
 ### The tiers: what total a fresh NG has
 
@@ -115,7 +119,8 @@ Four independent things fit a total of **1** in a fresh NG at an unburnt bonfire
 3. Majula's counter compares 1 to 8. [data]
 4. The community's per-cycle counts line up with value N = NG+(N - 1). [community] [data]
 
-Nobody has read the character's cycle number live, so it stays an inference. [untested] On that reading:
+The code agrees: a new character's record is built with the cycle number set to 1 (`FUN_14019e040`, `+0x19e040`: it clears the
+record, then writes 1 at `+0x68`). [code] It hasn't been read live. [untested] So:
 
 | Level byte | Cycles at the bonfire | Total in an NG character | Community name | `AppearanceEventID` rows reached |
 |---|---|---|---|---|
@@ -147,9 +152,9 @@ set it against the four points above. A live read of the total would still confi
 1. Clamp the total to 8.
 2. Take `SpawnLimit` (param row +0) if the clamped total is below 2. Take `SpawnLimitGameClear` (row +1) if it is 2 or more.
 3. If the byte is 255, the live limit (generator +0x8D) is 0: no limit. Any other non-zero byte is the limit.
-4. If the byte is 0, take the default from byte +0x25 of a param row found by the enemy's id. The probe in [live B8] read 1
-   on the two boss generators and 12 on ordinary ones, so that byte is the "boss or not" default. We did not name the
-   param. [inference]
+4. If the byte is 0, take the default from byte +0x25 of the enemy's `EnemyParam` row. The probe in [live B8] read 1 on the
+   two boss generators and 12 on ordinary ones. It isn't a "boss or not" byte, though: 404 of the 976 rows hold 1, 488
+   hold 12, 83 hold 0 (no limit) and one holds 3. [code and data, 27 Dec 2026]
 
 So the earlier open question "which byte applies at which cycle" has an answer: `SpawnLimit` in NG, `SpawnLimitGameClear`
 from the first NG+, and also in NG at a bonfire raised by one Ascetic (that last part leans on the total being 1 in NG).
@@ -379,17 +384,17 @@ The sweep behind the tables (a loop over every map's generators on top of `gens_
 - **The NG+ spot check.** Run recipe B at 16685, 18650, 31655 and 36665 with 3 and 5, then burn a real Ascetic at one, then
   play a real NG+ save. This also confirms the total, the tier table and the Lost Sinner's threshold (`>= 2` in the
   script). [untested]
-- **What is the character's cycle number in NG?** Read `[[[GameManagerImp+0xa8]+0xc0]+0x68]` live in NG and NG+. [untested]
-- **Does `AppearanceEventID` feed the three methods?** The condition records were not traced. [untested]
-- **What do 10, 30 and 50 do?** [untested]
+- **Does the character's cycle number go up by exactly 1 in NG+?** It starts at 1 in NG. [code] Read `[[[GameManagerImp+0xa8]+0xc0]+0x68]` live in NG+. [untested]
+- **Does `AppearanceEventID` feed the three methods?** Yes, by the code, when the row's condition code is 22, 23 or 24. [code]
+
 - **Does a bonfire raised in NG switch its generators to `SpawnLimitGameClear`?** The code says yes; no one looked.
   [untested]
 - **Does the Ascetic at the Pursuer's arena bonfire (10660) change him?** The data says no. [untested]
 - **Do the Rat invaders really stay away,** and does `1:131742` stop a spirit? [untested]
 - **Freja:** does the prelude's flag set leave her at a lower HP, and does clearing the ten flags at load fix it?
   [untested]
-- **The value-1 and value-2 twins** (the Copse's torturers, the Chariot's phantoms): do they stand together in NG+?
-  The condition bytes suggest not (23 / 26 against 22 / 25) [inference]; nobody has looked. [untested]
+- **The value-1 and value-2 twins** (the Copse's torturers, the Chariot's phantoms): by the code only one of each pair can appear.
+  Nobody has looked in the game. [untested]
 - **The left-alone rows:** the Pursuer's 7002, Sir Alonne's 7610, the Rotten's coal-tar Darksuckers. Do any attack at the
   arrival? [untested]
 

@@ -22,18 +22,30 @@ from what they saw online, and the open-server project (ds3os) copied those comm
   | 1 | calibration_version | regulation version, 20200 on SOTFS |
   | 2 | soul_level | sent, but no known check uses it |
   | 3 | clear_count | NG cycle |
-  | 4 | unknown_4 | changes with clear_count (77, 154, 231, 693) |
+  | 4 | unknown_4 | the intensity of every bonfire added up (see below); changes with clear_count (77, 154, 231, 693) |
   | 6 | covenant | |
   | 7, 9, 10 | unknown | NAT type / region guesses |
   | 8 | disable_cross_region_play | |
   | 11 | name_engraved_ring | the god chosen, 0 = no ring |
   | 12 | soul_memory | the raw u32 count, not a tier |
 
+  **What PC Scholar puts in it** (added 27 Dec 2026, read from the code: `1402aa540`; not checked against traffic). It fills
+  11 values, in this order: the version number, soul memory (PlayerParam `+0xF4`), soul level (`+0xD0`), the
+  playthrough, the bonfire total, the Name-engraved Ring's god (0 without the ring), the covenant, two small numbers whose
+  meaning wasn't traced, two yes/no bytes (the first is a menu setting), and the map number if you're in a DLC map (m50), else 0.
+  - **The bonfire total explains field 4.** For each bonfire, lit or not, it adds the playthrough and the Ascetics burnt
+    there. The game keeps 77 of the 83 bonfire rows (six are for test maps), so 77, 154, 231 and 693 are playthroughs 1,
+    2, 3 and 9 with no Ascetics burnt. An Ascetic raises it by 1. What the server does with it can't be read from the game.
+  - Which protobuf number each value goes to wasn't read; the match with field 4 rests on those four numbers.
+  - The same values go with the request for matching areas, which makes the travel menu tint up to three areas orange.
+
   The type name `Frpg2RequestMessage.MatchingParameter` is also in the PS3 v1.00 and NT EBOOTs. The NT's own field
   list is not checked: it would mean finding the protobuf-lite serializer.
 - **The params.** None of these holds a soul memory threshold:
   - `NetworkParam` is one row of timers and rates.
-  - `NetworkAreaParam` is per-area times (30 / 20 / 30) plus a bitmask that is probably "allowed multiplayer types".
+  - `NetworkAreaParam` is the size of a map grid cell in metres (30 x 20 x 30 in most areas), which the game uses to number the place
+    of a sign or bloodstain, plus a bitmask of what's allowed online there. Bit 3 allows signs; the others weren't all read.
+    [code, PC Scholar `1402a9f90`, `1402a5f70`]
   - `ChrMultiplayParam` is co-op enemy scaling (100 / 90 / 80 / 67 / 60 / 45 % by phantom count; the NT has none).
   - `VowParam` holds the covenant rank thresholds.
 - **One text trace of a server rule.** Up to 1.09, `bofire.fmg` 15110 warned before NG+: "only players on journey 2

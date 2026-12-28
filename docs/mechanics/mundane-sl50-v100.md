@@ -24,8 +24,10 @@ SL200, with every stat balanced). v1.00 also gave every weapon type the full bon
   builder `FUN_008609f0` loops over the attribute array (0x861208-0x8612cc: start 99, keep the smaller, skip the
   10th / 11th entries), looks up that row and stores column +0x8c to out +0x2c. The array is the builder's `attrs`
   argument, the effective attributes (base + equipment bonus, clamped 1-99, [roll i-frames and Agility](agility-iframes.md)), so gear stat
-  boosts count toward the lowest stat. Where the weapon side multiplies it (and whether v1.00 has any type factor)
-  was not traced.
+  boosts count toward the lowest stat. The weapon side is `FUN_005b6e50` (read 26 Dec 2026): for infusion type 9 the
+  physical stat term is the Mundane bonus word (+0x12) **as it is, with no weapon-type factor** and no STR or DEX part. That
+  is added to the base damage before the attack rate, split and missing-stats factors. PC Scholar's version of the same
+  function multiplies the word by a weapon-type value (ledger `1402019f0`).
 - No item or menu text in any build says which stat Mundane uses: the Old Mundane Stone only says "power of the
   mundane" (Japanese 無明, "unenlightenment"). The highest -> lowest text change in patch 1.03 is the **Dark** bonus
   help (iconHelp 909190), and that was a text fix: v1.00 code already used the lower of INT / FTH
@@ -33,7 +35,8 @@ SL200, with every stat balanced). v1.00 also gave every weapon type the full bon
 - Mundane infusion row (WeaponStatsAffectParam stats id + 9): base x0.5, STR / DEX scaling halved.
 - `WeaponTypeParam.mundane_scaling_mult` is 0 on every type in v1.00-1.03 and in 1.06, and [first has values in 1.08](../builds/balance-vanilla-vs-scholar.md#3-weapons) (100 on most,
   47-80 on a few, 0 on bows / crossbows in PC Scholar). Mundane obviously worked at launch, so v1.00 code cannot have
-  multiplied by that field: **every weapon got the full bonus** (inferred; the v1.00 code was not traced). Community
+  multiplied by that field: **every weapon got the full bonus** (confirmed in v1.00's code, 26 Dec 2026: no factor in
+  `FUN_005b6e50`, and none of the EBOOT's four byte loads at offset +0x13a, the field's place, reads a weapon-type row). Community
   reports: a PC "1.06" update cut Mundane Avelyn 30 % and Mundane Santier's Spear 21.5 % (gameranx; Santier's
   confirmed below), Calibrations 1.11 cut Mundane on several daggers (PCInvasion).
 - Old Mundane Stone (61150000) in v1.00: no ground pickups; Stone Trader Chloanne sells 3 (ShopLineupParam 76200617,

@@ -134,14 +134,14 @@ Worked out on the regulation's params and the loose per-map ones, little-endian,
 |---|---|---|---|
 | 0x00 | u32 | names offset | equal to the end of the row data: data start + row size x row count |
 | 0x04 | u16 | 0 | |
-| 0x06 | u16 | 0, 1 or 2 | meaning unknown. On the 168 rebuildable regulation params: 0 on 120, 1 on 45, 2 on 3. Copied unchanged |
-| 0x08 | u16 | paramdef version | `ShopLineupParam` 4, `ItemParam` 21 |
+| 0x06 | u16 | 0, 1 or 2 | meaning unknown, and the game doesn't seem to use it: the row search and its copies in the exe never read it [code, 27 Dec 2026]. On the 168 rebuildable regulation params: 0 on 120, 1 on 45, 2 on 3. Copied unchanged |
+| 0x08 | u16 | paramdef version | `ShopLineupParam` 4, `ItemParam` 21. **Keep it:** for six params (`ChrParam`, `EnemyParam`, `ChrCommonParam`, `EnemyCommonParam`, `PlayerCommonParam`, `GroundMaterialParam`) the game ignores some newer fields when this number is too low [code, 27 Dec 2026] |
 | 0x0A | u16 | **row count** | so a param holds at most 65,535 rows |
 | 0x0C | 32 bytes | type name, NUL padded | for example `SHOP_LINEUP_PARAM`; it picks the paramdef |
 | 0x2C | 4 bytes | `00 04 07 00` on every regulation param | bit `0x04` of the second byte = 24-byte row entries (the PC format) |
 | 0x30 | u64 | **data start** | always 0x40 + 24 x row count |
 | 0x38 | u64 | 0 | |
-| 0x40 | 24 x count | row entries `{u32 id, u32 0, s64 data offset, s64 name offset}` | **sorted by id** |
+| 0x40 | 24 x count | row entries `{u32 id, u32 0, s64 data offset, s64 name offset}` | **sorted by id. The game needs this:** it finds rows with a binary search (`14003e8f0`), so a row out of order can be missed [code] |
 | data start | row size x count | the rows, **packed in id order**, one fixed size per param | `ShopLineupParam` 36 bytes, `NpcEventParam` 48, `ItemParam` 84, `ItemLotParam2_*` 124, `PlayerLevelUpSoulsParam` 12 |
 | names offset | 4 bytes on regulation params | the shared empty name | per-map params carry 4 to 16 bytes here: the empty name, then (on most) junk padding up to a 16-byte multiple |
 
@@ -284,7 +284,7 @@ keeps an `.orig`. It needs a modified exe on every player's machine, and the exe
 | 37 regulation params use name offset 0 and are refused by the writer | classified by script | [data] 17 Nov check |
 | `paramdef.decode` rounds floats to 4 places | read in the code; shown on 1.5 / 7000 | [code] `tools/paramdef.py` |
 | The community "Load Loose Param Files" mod uses this layout; Yapped writes unencrypted regulations | public pages and source, not tested by us | [web] 5 Nov 2026 |
-| Regulation params are read at boot | every regulation change was installed with the game closed and seen after a restart; no in-session change was tried | [live B20d, B28] [untested] |
+| Regulation params are read once, when the game starts | the only step that loads them (`1401bd2a0`) is state 5 of the game's start-up, and no map load, warp or return to the title goes back to it; no in-session change was tried | [code] [live B20d, B28] |
 
 `[web]` means read on a public page or in public source code, and not tested by us.
 
@@ -314,12 +314,9 @@ from the project's earlier toolbox.
 - **A valid tag.** The MAC is not reproduced. Doing so would make an encrypted, edited regulation load on a stock exe.
 - **Does the game accept a zlib-ng DCX stream?** Probably (the stream is valid), but the final file was only ever built on
   3.12.
-- **Are regulation params re-read at a map load, or only at boot?** Only restarts were tested. One live observation
-  fits "only at boot": an AreaParam row forced in memory stayed forced after its map unloaded
-  ([Chameleon objects](../mechanics/chameleon-objects.md#live-test-15-nov-2026-steam-install-no-mods)).
+
 - **Adding rows to the 37 refused params.** A writer that keeps name offset 0 should do it. Untested.
-- **Is the sorted row order a rule of the game or of the format?** Our files are always sorted. Untested.
-- **What `0x06` in the param header means** (0, 1 or 2), and what the 4-to-16-byte junk tail on per-map params is.
+- **What `0x06` in the param header means** (0, 1 or 2; the row searches we've read don't look at it, and neither does any code within 160 bytes of the 37 places that test the header's `0x2D` byte directly. Across our six builds it's the same for 236 of the 239 params that two or more of them share, often through several paramdef versions. The other three went up from 0 between the Network Test and release: `ItemUsageParam` to 2, `MaterialParam` and `RingParam` to 1 [data]), and what the 4-to-16-byte junk tail on per-map params is.
 
 ## Related pages
 

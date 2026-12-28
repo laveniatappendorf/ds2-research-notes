@@ -42,10 +42,16 @@
   rate_lo + (n − lo) / (hi − lo) × (rate_hi − rate_lo); n > hi → rate_hi.
 
 ## Open
-- **What the rate multiplies is not traced**: the code that calls slot +0xB8 with kind 8 was not found (scans of
-  CALL [reg+0xB8] sites found only unrelated callers). The class name says attack rate, the item text says spell
-  damage; whether it scales the whole spell damage or only the catalyst's stat bonus needs the consumer or a live
-  test (cast the same spell at hollow 0 and 10, read the damage).
+- **In a real hit or cast the rate leaves the base alone** (26 Dec 2026, errata E-171) [code]. `140391fe0` works out the attack for a hit:
+  ((stat bonus + ring flats) x **this rate** + base) x the infusion's share. The formula below is the weapon screen's.
+- **What the rate multiplies on the weapon screen: the staff's own attack values** (read 28 Nov 2026, added here 26 Dec) [code]. `FUN_14021f670`
+  is the caller of slot +0xB8. The rates of all active effects are multiplied together (`14021f0a0`, `14014ce40`), and the
+  attack-value function `1402019f0` uses the product:
+  - each damage type = (base + stat bonus + ring flats) x **this rate** x the infusion's share x the penalty for unmet
+    requirements + the buff flats.
+  - So it scales the staff's base damage and its stat bonus alike, but not a flat weapon buff.
+  - Not read: how a spell's hit takes its damage from those values. Casting the same spell at hollow 0 and 10 would settle
+    the whole chain.
 - Whether hollow level can go above 10 in SOTFS (it would not matter: the rate stays 0.1).
 
 ## Related pages

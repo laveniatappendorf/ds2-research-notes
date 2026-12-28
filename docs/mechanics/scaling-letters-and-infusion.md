@@ -19,7 +19,7 @@ the letter-grade code in the PC exe and the Network Test EBOOT. Tool: `tools\sca
 | elemental infusion shows it as 101.3 % = S | n/a (stones planned, no working infusion) | infusion rules identical | yes (1.0125 >= 1.00) |
 | ... with 55 % of the damage moved to the element | n/a | | yes (infusion_mult 55) |
 | ... so effective STR scaling = 101.3 % x 45 % | | | arithmetic 45.6 % (comment says 45.8); the model itself **not verified in code** |
-| DS2 scaling bonus isn't multiplied by base damage | | consistent with the data (one flat stat-bonus table for every weapon), formula not traced in code | |
+| DS2 scaling bonus isn't multiplied by base damage | | consistent with the data (one flat stat-bonus table for every weapon), formula not traced in code | **yes, in code**: the stat term (coefficient x stat bonus) is added to the base damage, not multiplied by it (`1402019f0`) |
 
 ## Letter cut-offs (FeWeaponThreshold)
 
@@ -45,8 +45,20 @@ an unidentified param row): not followed.
 Network Test (US and JP identical): 5 rows, all S 200 %, A 160, B 120, C 80, D 40. Code `0x2c3b18` (same loop,
 row from `[[..]+0x21d0]` via `0x8bc998`): **no E**: a value above 0 but under D returns 6, the same as 0. Callers:
 the menu routine around `0x2c06dc` (switch at `0x2c017c`, index = field - 0x1f): fields 0x37-0x3a -> rows 1-4, field
-0x1f -> row 5; values from the getter `0x2bbc38`, weapon record `[info+0]` +0x50, +0x54, +0x58, +0x5c and +0x38. What
-fills those was not traced (the record is built at runtime, not a param row). Loader: `0x7f8980` /
+0x1f -> row 5; values from the getter `0x2bbc38`, weapon record `[info+0]` +0x50, +0x54, +0x58, +0x5c and +0x38. The record is
+filled by `0x3f87e0` (US build, read 26 Dec 2026; matched to the getter by the record's layout, the call between them wasn't
+followed):
+- it takes the weapon's WeaponReinforceParam row (WeaponParam +0x8), that row's WeaponStatsAffectParam row (+0x30), and
+  the 9 floats for the weapon's level (row + 36 x level, level = low 4 bits of record +0x9e);
+- +0x50 = the STR coefficient and +0x54 = the DEX one, both 0 if the weapon has no physical share (reinforce +0x88);
+- +0x58 = the magic coefficient if it has a magic share (+0x8c), the fire one if it has a fire share (+0x94), and the
+  **average of the two** if it has both. +0x5c does the same with lightning (+0x90) and dark (+0x98). No share gives 0;
+- a share counts as none at 0.01 or below;
+- +0x38 = reinforce +0x44, the fifth float of the block the retail layout calls absorption (dark there, by order only).
+
+So the demo's screen graded four values: STR, DEX, magic / fire and lightning / dark. The type names come from the
+community param definitions' field order. Links checked in the demo's params: 437 of 437 weapons and 438 of 438
+reinforcement rows resolve. Loader: `0x7f8980` /
 `title:/param/FeWeaponThreshold.param` (TOC slot 0x1a22ed4).
 
 ## Infusion
@@ -67,7 +79,9 @@ placeholder curve 1010. **But infusion was already planned** (corrected 2026-10-
   55 magic / 45 fire, bells 55-60 lightning / 40-45 dark, Dragonknight's Shield 80 physical / 20 lightning) and,
   where retail keeps the infusion shares, **two 9-wide blocks** (30 / 60 on most weapons, 25 / 50 staves, 20 / 40
   bells, 10 / 20 the Dragonknight's Shield, 35 / 70 Golden Wing Shield): uniform across elements, the second always
-  double the first. Possibly the element share at two strengths (two catalyst crystals?): a guess, not traced.
+  double the first. Read in code on 26 Dec 2026 (`FUN_005f9678`): the weapon record holds an infusion count and two infusion
+  types. Each type moves the first block's share to its element; two of the same type use the second block instead. So the
+  demo was built for two attributes on one weapon ([cut infusion crystals](../network-test/cut-infusion-crystals.md)).
 - The NT ships no blacksmith menu text (no npcMenu.fmg), so the missing infusion menu proves nothing.
 - The destruction stone belongs to a whole cut element, **Break**: see [Break element](../network-test/break-element.md).
 - The two catalyst crystals: see [cut infusion crystals](../network-test/cut-infusion-crystals.md) (rainbow crystal = Bell Keeper invasion reward; its icon

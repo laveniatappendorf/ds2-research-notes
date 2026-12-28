@@ -63,7 +63,7 @@ Between 6 and 9 m: 51, 50, **18**, 52, 53, 20 % each in every step.
 `f5008` (current combo count) reads 1 during the first hit: `140424fc0` returns the attack step, which starts at 0, plus one [code].
 
 - **First step (50-53):** a coin flip. Half stop after hit 1, half after hit 2. A third hit never comes while he's above 70 % HP.
-- **Second and Third:** all the way, unless you're out of range or behind him; 52 can also stop before its fourth hit in target state 3 (not decoded).
+- **Second and Third:** all the way, unless you're out of range or behind him; 52 can also stop before its fourth hit in target state 3 (you're in a hit reaction; read 26 Dec 2026).
 - **54-56** always run in full.
 - Distance (4.9 to 6.6 m, by combo) and angle (over 150 degrees) stop any of 50-53 after the hit he's on.
 

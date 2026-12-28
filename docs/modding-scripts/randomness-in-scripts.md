@@ -63,10 +63,10 @@ map". `1:140301` is 【グループ条件：フラグ】イベントフラグ比
 
 | Argument | Values seen | Reading |
 |---|---|---|
-| 1 | 0, 1, 2 | The group-condition slot that gets the result; `f140001(slot)` reads it [inference] |
-| 2 | always 0 | Probably the dice slot to compare: every roll that feeds one of these goes into slot 0 [inference] |
+| 1 | 0, 1, 2 | The group-condition slot that gets the result; `f140001(slot)` reads it [code] |
+| 2 | always 0 | The dice slot to compare, 0 to 3 (`14046f5d0`) [code] |
 | 3 | 19 or 0 written in the call, or a script argument (14 for most Forlorn areas, 39 for the Forest) | The value compared with the roll |
-| 4 | 5 in 20 uses, 0 in three | The comparison kind. 5 reads as "<=": the scripts that split a roll into bands end on "<= 99", the top of the roll. 0 is probably "==" [inference]. This is a command argument, read by the command's own code, not one of the bytecode comparison opcodes, so the opcode fix of 3 December doesn't touch it |
+| 4 | 5 in 20 uses, 0 in three | The comparison kind, roll first: 0 equal, 1 not equal, 2 more than, 3 at least, 4 less than, 5 at most [code]. This is a command argument, read by the command's own code, not one of the bytecode comparison opcodes, so the opcode fix of 3 December doesn't touch it |
 
 **Who uses it.**
 
@@ -79,7 +79,8 @@ map". `1:140301` is 【グループ条件：フラグ】イベントフラグ比
 
 **The debug flag.** The hit-test group also registers `1:140301(0, 109990, 1)` into the same slot. The `.edd` labels that
 step "DEBUG: flag 109990 ON makes a sure hit". All 14 draw groups do it, and no script, param or exe reference sets the
-flag. [data] If two conditions in one slot are an OR, setting 109990 forces every Forlorn draw to hit. [inference] We have
+flag. [data] Conditions in one slot from 0 to 7 are an OR (from 8 up they're an AND), so setting 109990 forces every
+Forlorn draw to hit. [code] We have
 not set it; that would be the quickest way to test the invasions. [untested]
 
 ### 3. Where and when to read the roll
@@ -105,7 +106,7 @@ not set it; that would be the quickest way to test the invasions. [untested]
 | `f4(min, max)` | ステート経過時間用の乱数値の取得, "get a random value for the state's elapsed time" | Talk scripts wait on it: `f3() > f4(0.1, 3)` is a random wait of 0.1 to 3 s | [data] | T 36 |
 | `1:140511(slot, min, comparison, max)` | 【グループ条件：イベント】ステート経過時間比較, "group condition (event): compare the state's elapsed time" | The same `(min, max)` pair. Mostly `min == max`, a plain timer. The Forlorn's spawn wait passes a range (0 to 5 s, the Bastille 0 to 10), a random wait [inference] | [data] | E 300 |
 | `1:131705(...)` | 【ジェネレータ】初期開始位置を指定ポイントからランダムで選択して上書き, "pick the start position at random from the given points" | The Forlorn's random spawn point | [data] | E 14 |
-| `1:131713(...)` | 【ジェネレータ】指定ジェネレータ内のキャラをランダム強制生成, "force-spawn a random character in the generator" | Not traced | [data] | E 2 |
+| `1:131713(...)` | 【ジェネレータ】指定ジェネレータ内のキャラをランダム強制生成, "force-spawn a random character in the generator" | Takes a switch and up to five spawns, drops any whose character is alive, and force-spawns one of the rest at its own place, each with the same chance. Does nothing in another player's world | [code] | E 2 |
 | `f140002(slot)` | 【グループ条件】ホスト調停した結果がグループ条件を満たす, "the host-arbitrated result meets the group condition" | The host-decided twin of `f140001`. Every random compare read above uses `f140001`, the local one | [data] | E 77 |
 
 ### A. One of n, equal chance (done live)
@@ -203,7 +204,7 @@ Nothing about the dice failed in the live runs. These are the traps we met or de
 | 14 draw groups register flag 109990; nothing sets it | The same walk; the project's Forlorn survey and the flag scan | [data] |
 | `1:1` E 39, T 64; `f1` E 68, T 318 | The walk again, matching the command table page | [data] |
 | `f1` is read in 26 event conditions, all in Majula's script, and in 16 event command arguments | The same walk | [data] |
-| `1:140531` gives N + 1 % with a 0-99 roll | Reading of the argument shapes; the project's Forlorn survey gives 15 % and 40 % | [inference]; never run [untested] |
+| `1:140531` gives N + 1 % with a 0-99 roll | The compare and the roll read in the exe (`14046f5d0`, `140491430`); the project's Forlorn survey gives 15 % and 40 % | [code]; never run [untested] |
 | Eight rolls then a scan always ends; an unreadable `f1` gives an in-order run | An offline walk of the built state table with fake rolls | [inference, not the game] |
 | No sign of a fixed seed per launch | First picks differ between the two launches (1, 15 and 9, 16). Four values say nothing about how even the dice are | [live B52], weak |
 
@@ -218,16 +219,24 @@ Nothing about the dice failed in the live runs. These are the traps we met or de
 
 ## Open questions
 
-- **Slots.** How many random slots exist? Are they per script, per group, or global? Does one group's roll overwrite another's
-  between a roll and its read?
-- **A same-state read in an event group** (roll in an entry, read in that state's conditions), and `f1` in the same entry
-  as the roll. The AI scripts do both. [untested]
-- **The limits of `1:1`.** `max` is inclusive at 39; the 0-99 case is assumed. What happens with `min > max`, negative values or a
-  huge range? [untested]
-- **`1:140531` on our own roll.** Does the compare give N + 1 %? Which comparison numbers exist? A probe group and a read-only
-  flag watcher would answer both; flag 109990 would show whether the Forlorn's OR reading is right. [untested]
-- **Online play.** Each machine seems to roll for itself, since the draws use `f140001` and not `f140002`. Whether any roll is
-  shared in multiplayer is unknown.
+Answered from the code on 27 December 2026, none of it tried in the game:
+
+- **Slots.** Every running script has four of its own, 0 to 3 (`1404910b0`). Another group's roll can't overwrite yours, but a
+  sub-machine called with command 6 shares its caller's slots. Any other slot number is ignored. The slots keep their
+  value until the next roll.
+- **A same-state read** should work: the command rolls and stores the number at once, so anything after it sees the new one.
+- **The limits of `1:1`** (`140491430`). The result is `min + (random number % (max - min + 1))`, so both ends can come up and
+  negative numbers are fine. With `min` above `max` the result is a wild number anywhere, except when `min` is exactly
+  `max + 1`: that gives `min`.
+- **`1:140531` on a 0-99 roll** with value N and kind 5 gives N + 1 %.
+
+Still open:
+
+- **Online play: what the others see.** The roll itself isn't shared: each game rolls for itself, from one generator that much
+  of the game also draws on (enemy AI and hits among them), and only stores the number in the script's slot. Two things carry a result
+  across. Putting it in an area variable (`1:130121`) sends the value to the other players. And `f140002` settles a condition by
+  the host's answer, where `f140001` normally uses your own. So for a roll everyone must share, let one player roll and store it.
+  The Forlorn's scripts store theirs in an area variable. [code; not tried online]
 - **The long run.** A full 39-pick sequence, the 79-condition state, and how strongly the late picks lean on the scan: none was
   reached live. [untested]
 - **A tidier draw.** Roll once in `1..left` and walk to the k-th free value. It needs a counter, and area variables were never

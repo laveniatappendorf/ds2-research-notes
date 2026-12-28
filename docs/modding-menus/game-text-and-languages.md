@@ -32,7 +32,7 @@ All numbers are little-endian. Offsets are from the start of the file. [data; la
 |---|---|---|
 | 0x00 | 4 bytes | `00 00 01 00`: byte 1 is 0 for little-endian, byte 2 is the version, 1 on PC. (PS3 files have a non-zero byte 1 and version 0: they are big-endian) |
 | 0x04 | u32 | file size, padding included |
-| 0x08 | u32 | 1 in every PC file (meaning unknown) |
+| 0x08 | u32 | 1 in every PC file (meaning unknown; the three functions that look up text never read it [code, 27 Dec 2026]) |
 | 0x0C | u32 | number of ranges |
 | 0x10 | u32 | number of strings |
 | 0x14 | u32 | offset of the offset table |
@@ -118,9 +118,15 @@ range, even an empty slot. The numbers from the shipped English files show the t
 **What was seen in the game.** Filling empty `mapevent.fmg` slots: the setup questions and the shop page windows
 [live B20d, B32]. New ranges: the bonfire names added for a new bonfire show in the travel menu [live B2] and the 49
 fight-list labels added as new `pluralselect.fmg` ids show in the list window [live B36c]. Adding a range to
-`mapevent.fmg` was never needed, so that one is untested. Ranges sorted by id is how every game file is laid out; that
-the game *needs* them sorted (a binary search, say) is an inference, which is why the writer keeps them sorted.
-[inference]
+`mapevent.fmg` was never needed, so that one is untested, but every menu file goes through the same lookup, so it should
+work. [code]
+
+**How the game finds a text** (`140503620`, `140503410`): [code]
+
+- It does a binary search over the ranges, so **the ranges must be sorted by id**. It also gives up at once when the id is
+  below the first range or above the last one. Unsorted ranges would make some texts vanish.
+- An empty slot, an id outside every range and a file that isn't loaded all give the same thing: **an empty text**. There's
+  no fallback to English and no error text. Id 0 gives a single space.
 
 ### Which FMG feeds which window
 
@@ -174,8 +180,14 @@ the text paths from format strings next to it (`Menu/Text/%s/talk/%s.fmg`, `Menu
 `german`, `italian`, `spanish`, `koreana`, `tchinese`, `russian`, `polish`, `brazilian`). The natural pairing is
 `koreana` with `korean`, `tchinese` with `chinese` and `brazilian` with `portuguese`, and the game takes its language from
 the Steam setting (Properties, Language). Both are [inference]: we did not trace the code that pairs the names with the
-folders, and B40 planned a language switch but recorded no result. There is no Steam name in the exe for Latin American
-Spanish (an ASCII search for `latam` found nothing; a wide-string search was not run). [code, 18 Nov]
+folders, and B40 planned a language switch but recorded no result.
+
+*27 December 2026:* that pairing is now read in the exe (`140504410`), not only inferred. The game asks Steam for its
+language at start-up. Any name it doesn't know, such as `japanese`, gives English, unless something has already set the
+language (we haven't found what does). **Latin American Spanish isn't a Steam language here.** With Steam on `spanish`,
+the game looks at the country in Windows' system locale. For the US, Canada, Mexico, Puerto Rico and 16 countries of
+Central and South America and the Caribbean it uses `neutralspanish`; everywhere else it uses `spanish`. So a player with
+a Spanish game and a US Windows sees the `neutralspanish` files. [code]
 
 | Text folder | Language | Font folder (`font\<Folder>\FeFont_Big`, `FeFont_Small`) | Note |
 |---|---|---|---|
@@ -272,20 +284,33 @@ text may have had Japanese.
 
 - **`bloodmes\<map>.fmg`** holds short per-map messages: 17 files, 1 to 13 strings each, at most 24 characters in the
   base-game maps and 65 in the three DLC maps (`m50_35` to `m50_37`). The exe has a path format for them
-  (`Menu/Text/%s/bloodmes/%s.fmg`) [code, data]. **How they are placed is not known.** The script command table has
-  `1:132221` (enable event blood message) and `1:131101` (enable a no-blood-message area), but no PC event or talk script
-  uses either, and the one MSB we looked at (`m10_10`) has no message section. [data, 5 Nov; open] An OK window from an
-  event script is the working substitute ([YES/NO windows](yes-no-windows.md)).
+  (`Menu/Text/%s/bloodmes/%s.fmg`) [code, data]. **They're placed by the map's `EventLocation` param**
+  (`eventlocation_<map>.param`), not by a script or the MSB. The row's kind is the byte at `+0x2B` and the text id is at
+  `+0x2C`: [code] [data]
+
+  | Kind | What it does | Rows in the PC maps |
+  |---|---|---|
+  | 12 | the message is there from the start | 18: "Don't you dare!" and "Pull back" (`m10_15`), "Don't you dare!" (`m20_24`), the sign text in the three DLC maps |
+  | 13 | hidden until a script turns it on with `1:132221` | none |
+  | 22 | an advice message ("Search your surroundings"), shown only with Guidance active or the Hollow Skin on, yours or another player's in your session (`1404797b0`) | 42 |
+
+  A new row of kind 12 with a new text should be enough to place one of our own. Nobody has tried it. [untested] An OK
+  window from an event script is the tested substitute ([YES/NO windows](yes-no-windows.md)).
   The four `bloodmessage*.fmg` files in the text folder are probably the word lists of the player-message system
   [inference from the names].
 - **`talk\<map>.fmg`** holds an NPC's lines. Majula's has 716 strings whose ids look like `<npcMenu id> x 10000 + n`
-  (70000000 to 78600710) [data; inference that they are talk lines]. The mod changed none.
+  (70000000 to 78600710) [data]. They're the spoken lines: the talk code shows the map's text for the line it plays, with
+  the speaker's name from `charaname.fmg` (`140193790`, `14050fa50`). [code] A talk script's `1:132001` names a row of the map's
+  `NpcTalkParam_<map>.param`. The row holds the text id (`+0x0`), the voice line (`+0x4`), whether the next row follows on
+  (`+0xD`) and the pause after it in seconds (`+0x10`). [code; data] The mod changed none.
 - **The other menu FMGs** (`bofire`, `charamaking`, `dconlymessage`, `detailedexplanation`, `iconhelp`, `ingamemenu`,
   `ingamesystem`, `keyguide`, `prologue`, `shop`, `simpleexplanation`, `staffroll`, `titleflow`, `win32onlymessage`)
   were not changed or traced; do not take a role from a file name as fact.
 - **The regulation holds 12 tiny `regulation<Language>.fmg` files**, one per language, Japanese included. The three we
-  opened (English, French, Japanese) each hold a single string, id 100 [data, 18 Nov]. They are not menu text. Whether
-  the game reads them from a plain-DCX regulation is open ([Editing params](../modding-scripts/editing-params.md)).
+  opened (English, French, Japanese) each hold a single string, id 100 [data, 18 Nov]. In English it's "The letters are worn
+  beyond recognition." It's what the obelisk's message window shows (command `1:130453`, `1401991c0`). Because it sits in
+  the regulation, a regulation update could change it. [code] Whether the game reads them from a plain-DCX regulation
+  is open ([Editing params](../modding-scripts/editing-params.md)).
 
 ## How to do it
 
@@ -334,8 +359,8 @@ For all languages, add these to the loop:
 | B40 | The other ten languages were built, installed and checked by tools only | No live result for any language but English. Look at least one in the game |
 
 Other traps:
-- **An unfilled language.** An empty slot probably shows an empty window, and an id with no range in that language's file
-  is untested. The mod fills all 11 (12 with Japanese) so it never met this. [inference; untested]
+- **An unfilled language.** An empty slot and an id with no range both give an empty text, so the window should open with
+  nothing in it. [code] The mod fills all 11 (12 with Japanese) so it never met this. [untested]
 - **A guard against stray edits.** The project's checker compares every string of a built file with the original and
   fails if one that already held text changed and is not on an allow-list (the deliberate renames). [code, `tools/ids.py`]
   Copy the idea: it catches a rename you did not mean.
@@ -360,7 +385,9 @@ Other traps:
 | PS3 FMGs convert to PC layout exactly | data | six English files, byte for byte, 16 Nov |
 | PS3 and PC text agree in English, French, Korean and Chinese | data | `tools/japanese.py`, 16 Nov |
 | The ranges of the five changed files are the same in all 11 PC languages | data | 18 Nov |
-| Developer messages are not placed by any script | data | event command table, scripts, MSB sections; 5 Nov |
+| Developer messages are placed by `EventLocation` rows of kind 12 and 22 | code, data | `140476ec0`, `1401eab20`; the 40 PC EventLocation files, 27 Dec |
+| Ranges must be sorted; a missing text comes out empty | code | `140503410`, `140503620`, 27 Dec |
+| Steam language to text folder, and the country check for Latin American Spanish | code | `140504410`, 27 Dec |
 | Sentences were translated by AI, names taken from the game | design, code | `tools/i18n.py` |
 | Texts in a language other than English shown in the game | **not seen** | B40 optional step has no result |
 
@@ -381,11 +408,8 @@ The project's own scripts.
 ## Open questions
 
 - Does a new range in `mapevent.fmg` work (the window FMG)? Never needed. [untested]
-- What shows for an empty slot, or an id with no range, in one language? [untested]
-- Does the game need ranges sorted by id, or would any order work? [untested]
-- How are the `bloodmes` files placed? Try `1:132221` with guessed arguments. [untested]
-- What are the `talk\<map>.fmg` ids to the talk script, and the 12 `regulation<Language>.fmg` files for? [untested]
-- Which language does Latin American Spanish take, and how do Steam's names pair with the folders? [untested]
+- Does a new `EventLocation` row of kind 12 show our own message on the ground? [untested]
+- Can we change what an NPC says by editing `NpcTalkParam_<map>.param`? By the code, yes. [untested]
 - How do the other ten languages look in the game? Only English was seen. [untested]
 - How does the Japanese set look in a Japan-region game, and do the PC-only ids matter there? [untested]
 - Why did one restart on 5 Nov still show the old names? [open]

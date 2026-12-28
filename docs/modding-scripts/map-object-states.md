@@ -16,9 +16,10 @@
 - **The numbers belong to the object, and the game's load scripts read them.** Fume Knight's Ashen Idols: 33 / 34
   intact, 20 destroyed. Mytha's five poison pools: 10 poison, 20 drained. The Belfry gate: 10 closed, 70 opening, 20
   open. For the idols the load script reads the state and then sets the flag, not the other way round. [data]
-- **A script can only request a change (`1:131636`), and some requests are not taken.** A request that follows what the
-  object does by itself worked (the Belfry gate, 10 to 70 to 20). Requests that put an object back (idols 20 to
-  intact, pools 20 to 10) did not. [live B19] [live B25]
+- **A script can only request a change (`1:131636`), and the object's own script decides whether to take it.** The gate
+  took 10 to 70 to 20; the idols and pools stayed at 20. [live B19] [live B25] The reason is in the objects' own files:
+  their state 20 has no rule that answers a request, so it's a dead end. The Throne's two end objects do have a rule from
+  20 back to 10. [data] [code]
 - **A memory tool can rewrite the table, but only in the ~0.35 s between unload and load.** On unload every live object
   writes its state back into the table, so an early write is lost. A thread that rewrote the wanted states every 2 ms
   restored and destroyed the idols and put the poison back, each in one load. [live 30 Oct]
@@ -61,19 +62,36 @@ The state numbers are the object's own. We never saw a table of them. We read th
 
 ### 2. Where the saved table is in memory
 
-- The table holds 8-byte pairs `{u32 entity id, u32 state}`. The four idols sit in four consecutive pairs, so the pairs
-  look sorted by id. [live 30 Oct, from the trainer's write log]
-- No pointer path to it is known and no exe function was read. The trainer finds it by scanning the one allocation that
+- **The pointer path**, read in the exe on 27 December 2026 and not yet tried with a tool: `[[GameManagerImp + 0x38] +
+  0x1F8]`, then 42 map blocks of 0xC08 bytes starting at +0x24. [code]
+
+  | In a block | What |
+  |---|---|
+  | `+0x00` | map id, -1 when the block is free |
+  | `+0x04` | how many objects are listed |
+  | `+0x08` | up to 192 pairs of 8 bytes: u32 entity id, then the state in the first byte of the next four |
+  | `+0x608` | u32 per object: the last item lot it gave |
+  | `+0x908` | u32 per object: what it dropped, packed |
+
+  Only objects marked to be saved are listed.
+- The four idols sit in four consecutive pairs, so the pairs look sorted by id. [live 30 Oct, from the trainer's write log]
+- The trainer doesn't use that path. It finds the pairs by scanning the one allocation that
   holds `PlayerCtrl` (269 MB in the 30 Oct session, of 1.9 GB readable memory). A hit counts when the word eight bytes
   before or after it, divided by 1,000,000, gives the same number as the id divided by 1,000,000: another object of the
   same map range, which rules out a stray match. [live 30 Oct]
 - **There can be two copies.** The Fume Knight's map gave two hits for each idol and Mytha's map one hit for each pool.
   The load reads the copy **nearest the map's event-flag block**; the other copy keeps stale values and is only written
   by us. [live 30 Oct]
-- The live state itself was not found as a plain number. The idol's `MapObjStatus` and `MapEntity` objects hold no 33 or
-  34. [live 30 Oct]
-- The table exists while its map is loaded. The trainer found the slots only for the map it was in, so from another map
-  it enters the map first and then reloads it. [live 30 Oct]
+- The live state is one byte, in the object's state controller (`StateActCtrl`, `+0x1C`). The controller hangs off the
+  object's state component at `+0x48`. Beside it are the state being entered (`+0x1D`) and the last one requested
+  (`+0x1E`). [code] The idol's `MapObjStatus` and `MapEntity` objects hold no 33 or 34. [live 30 Oct]
+- The trainer found the slots only for the map it was in, so from another map it enters the map first and then reloads
+  it. [live 30 Oct] By the code the table has room for 42 maps and keeps a map's block after you leave. We haven't
+  looked into why the scan missed the others. [code]
+- **A fuller copy of the last three maps.** The game also keeps a snapshot of up to three maps, with each object's
+  position as well as its state (`[[GameManagerImp + 0x38] + 0x200]`). A load uses a map's snapshot if there is one, and
+  the table if not. A warp for travel or a respawn moves the snapshots into the table and clears them. That's why a
+  rewritten table works after a warp. [code]
 
 ### 3. The unload and load window
 
@@ -81,8 +99,11 @@ A reload of the same map makes the map's event-flag blocks (block `(aa / 10) * 1
 [Event flags](event-flags-and-free-ids.md)) vanish from the flag manager for about 0.3 s. The state table works on the same
 beat. [live 30 Oct]
 
-1. **Unload.** Every live object writes its own state into the table, over whatever you put there.
-2. **About 0.35 s later: load.** The game reads the table and builds each object in that state.
+1. **Unload.** The game reads every live object into the map's snapshot (`1403cb1a0`, `1401f22c0`). On a warp it then
+   copies the snapshots into the table (`1401e7760`, `1401f2420`), over whatever you put there. [code]
+2. **About 0.35 s later: load.** The game reads the table and puts each object in its saved state (`1401f31a0`). [code]
+
+In another player's world the copying into the table is skipped, so nothing you do there changes your own objects. [code]
 
 The trainer's write log shows this. Three holds, whole-second timestamps (30 Oct, 17:50 to 17:52): [live 30 Oct]
 
@@ -134,9 +155,23 @@ So the flag is an output of the object's state. The eleven groups:
 Other groups read the idol flags later. Four groups named 煤の像による回復球 ("recovery orb by the soot statue",
 g23000-g23030) take the flags 536000041-44. Nine groups (g38100-g38190) call one sub-machine with each idol's flag; the
 four for the boss-room idols are labelled 煤の像の破壊変数加算 ("add to the soot-statue destruction variable"), and
-group 38000 is the matching reset. [data] We did not trace what the orbs and the variable do. The 30 Oct write-up says
-the idols heal the Fume Knight until a Smelter Wedge (item 53200000) goes into each, and the group labels agree. No test
-measured the healing. [inference]
+group 38000 is the matching reset. [data]
+
+The orbs are objects of their own (`o36_9057`; the left near one is 50361453). At load each group attaches its orb to the
+idol (`1:131641`). When the idol's flag comes on, it asks the orb for state 20. The developers' names for the orb's two
+states are 初期状態（煙SFX&回復バレット発生）, "initial state (makes the smoke effect and the recovery bullet)", and
+終了状態（SFX&バレット消去）, "end state (effect and bullet removed)". So an intact boss-room idol gives off a healing
+bullet, and breaking the idol stops it. [data]
+
+**What the bullet does.** The four boss-room orbs (50361451-54) name bullet and damage row 320050100. It does no damage and
+starts effect 96750000 on what it hits, at most once every 5 seconds, with a radius value of 13.5. The effect gives back
+**10 % of maximum HP** (as capped by hollowing) over 2 seconds. For the Fume Knight at 10,100 HP that's 1,010 a time. A new one replaces the
+one that's running, so the four orbs don't add up at the same moment. [data; code]
+
+**It should heal you as well.** An object's bullet belongs to team 26 (`140131760`), and the team table lets that team hit both
+you and enemies. Nothing in the bullet's row or the effect picks out the boss. [code; not tried in the game]
+
+Orb 50361455 uses row 320050000 (radius 15) and 50361456 uses 320050200 (radius 7.4), with the same effect. [data]
 
 **Mytha's pools.** The group is g42000 (毒水低下, "poison water lowering") in `event_m10_17`. Its preset runs a
 "reproduce" sub-machine at load. [data]
@@ -155,13 +190,36 @@ different things, and B25 ran into the gap (section "Pitfalls").
 ### 5. What survives: the save
 
 - Object states persist across loads: the idols the player wedged in B26 were still wedged on the next trip. [live B26]
-  Like the game's own doors and levers, they are almost certainly part of the character's save. [inference] A game
-  restart was in the B26 plan; the result line records only "the next trip".
+- They're part of the character's save: the save file gets all 42 map blocks and the three snapshots (`1402e5a10`), and
+  loading the save puts them back (`1402e5890`). [code] So they should survive a restart of the game, but nobody has
+  written down a test of that. [untested]
+- Starting a new playthrough clears every map's states (`1401f2d90`). [code]
 - Because the pools' state 20 persists, **drained stays drained**. The mod's patch also leaves flags 117000055 / 056 on in
   that save [inference]. Undoing the drain takes both: the flags off, and the pools back to 10. The trainer's poison mode
   did exactly that. [live 30 Oct]
 - A save shared with a vanilla install therefore keeps a drained Mytha room (its flags are saved); whether an opened
-  Belfry gate stays open is not known. See [Saves and installs](saves-and-installs.md). [inference] [untested]
+  Belfry gate stays open wasn't tested; by the code it should, because its state 20 is saved and has no way back. See
+[Saves and installs](saves-and-installs.md). [code] [untested]
+
+### 6. Why some requests are refused
+
+`1:131636` only writes the wanted number into the object's controller (`140240010`). On the next update the controller
+asks the object's own script whether to change: it sends message 3004 with the wanted number, and the script's rules for
+the **current** state answer (`140240760`, `1401d7690`). No rule for that number, no change. [code]
+
+The rules are in the object's prefab file, `PrefabEditor\o##_####.pfbbin`. Read from the PC files: [data]
+
+| Object | From 10 | From the middle states | From 20 |
+|---|---|---|---|
+| Poison pools (`o17_1060`, `o17_1100`) | 70 or 20 on request | 70 goes to 20 when its animation ends, or on request | **nothing** |
+| Belfry gate (`o16_1310`) | 70 or 20 on request | 70 goes to 20 when its animation ends | **nothing** |
+| Ashen Idol (`o36_1250`) | 30, 31, 32, 33 or 34 on request | 33 to 43 and back on request (34 and 44 the same). Using the wedge leads 43 to 73, 93, then 50 or 51, 60 and 20 | **nothing** |
+| Windmill (`o17_9020`) | 30 on request | 30 back to 10 on request, or on to 50, 51 and 20 | **nothing** |
+| Throne end objects (`o21_9409`, `o21_9410`) | 20 on request | none | **10 on request** |
+
+So B25's requests couldn't have worked, however long the script waited. The same goes for asking an intact idol (33) for
+20: there's no such rule. Only the saved table, read at a load, gets round the rules, because the load sets the state
+directly.
 
 ### Choosing a route
 
@@ -169,7 +227,7 @@ different things, and B25 ran into the gap (section "Pitfalls").
 |---|---|---|
 | An object to go **forward** the way it normally does (a gate opening) | a request, `1:131636` then wait for `f131653` | Yes: Belfry gate [live B19] |
 | A state the game's own load script already produces, from a flag | set the flag it reads, before that script runs | Yes: Mytha drained [live B26] [live B49] |
-| An object put **back** (idols intact, pools poison) | a request from a script | **No** [live B25] |
+| An object put **back** (idols intact, pools poison) | a request from a script | **No** [live B25]: their state 20 answers no request. Check the object's prefab file first (section 6) |
 | An object put back, with a memory tool | rewrite the saved table inside the unload-load window | Yes [live 30 Oct] |
 | A state the player can set once and keep | give the player the means (Smelter Wedges) | Yes: the idols stayed wedged [live B26] |
 
@@ -190,8 +248,8 @@ wait until f131653(object, wanted_state, 0)   # or give up after a few seconds
 
 The Belfry gate group does this: if `f131653(10161051, 10, 0)` (closed), request 70 (opening), wait for 20 (open). The
 game's own lever uses the same three numbers. The gate opened at the Bastille's next load and stayed open. [live B19]
-For the failed B25 requests, nobody logged whether `f131653` ever reported the new state or the wait timed out. See the
-open questions.
+For the failed B25 requests, nobody logged whether `f131653` ever reported the new state or the wait timed out. By the
+objects' files it can't have. [data]
 
 ### Route 3: rewrite the saved table in the window (memory tool)
 
@@ -238,11 +296,11 @@ does not), and Mytha's pools back to poison with 10 (flags 117000055 / 056 off b
 | **B25, Mytha "poison"** (6 Nov) | Poison damage came back (splash sound, poison meter rising) but there was no poison texture | The request 20 to 10 on the pools did not take, so the pool objects stayed drained. The poison **ground material** did come back, because with the flags off the drain never ran. Two separate things: saved object state and runtime ground material [live B25] [inference for the split] |
 | **B25, the mid-fight guard** | The prelude only acted while the fight flags 536020080 / 083 were off, to protect an idol wedged during the fight | The idols stand outside the arena, so the guard rested on a wrong premise [live B25 note] |
 | **B25, outcome** | Both choices (the Herald's questions for the idols and the pools) were dropped | Few players fight these two with the idols or the poison; a flag patch for Mytha was reliable and the poison direction was not |
-| Throne end objects, every castle load | The mod requests state 10 on both objects at each load. No test recorded their state before or after the request, and none ran with the request removed | Do not assume a restore request works; see the open questions |
+| Throne end objects, every castle load | The mod requests state 10 on both objects at each load. No test recorded their state before or after the request, and none ran with the request removed | Their file does have a rule from 20 to 10, so the request should work [data]; not seen in the game |
 
-The failing requests are a fact for two objects only. The idol's own prompt asks for the intact state again after a NO
-(43 to 33), and the game's end-object manager asks for 10 on the Throne objects after the ending. [data] Whether the
-game's own backward requests take effect was not tested. We do not claim that backward requests fail for every object.
+Going back isn't refused as such. The idol's own prompt asks for the intact state again after a NO (43 to 33), and the
+game's end-object manager asks for 10 on the Throne objects after the ending. Both have a rule. [data] What's refused is
+leaving a state 20 that has none.
 
 ## Evidence
 
@@ -260,10 +318,12 @@ game's own backward requests take effect was not tested. We do not claim that ba
 | A request 10 to 70 opened the Belfry gate and it went on to 20 | in game | [live B19] |
 | Mytha drained at every load with the flag patch | in game; again on a clean install and a new character | [live B26 step 4] [live B49] |
 | Player-wedged idols stay wedged on the next trip | in game | [live B26] |
-| The idols heal the boss until wedged | the 30 Oct write-up and group labels; no measurement | [inference] |
+| An intact boss-room idol gives off a healing bullet, which stops when it's broken | event groups g23000-g23030 and the state names in `o36_9057.pfbbin` | [data] |
+| That bullet heals the Fume Knight | the 30 Oct write-up; the bullet's row not read, no measurement | [inference] |
 | `f131653` mode 1 means "does not equal" | read from every use in the scripts | [inference] |
-| The live object state, and the function that writes back, were not found | memory search; exe not read | [live 30 Oct] |
-| A saved 20 on the Throne objects comes back at later loads; the lock resets it | the Throne findings infer the first part; the lock's effect from 20 was never isolated | [inference] [untested] |
+| Where the live state and the table are, and what writes them at unload, load and save | exe functions named in sections 2, 3 and 5; not checked with a memory tool | [code] |
+| A request is answered by the current state's rules in the object's prefab file; the idols', pools', gate's and windmill's state 20 has none | exe (`140240760`, `1401d7690`) and seven `.pfbbin` files | [code] [data] |
+| A saved 20 on the Throne objects comes back at later loads; the lock resets it | the save and load code; the objects' files have a rule from 20 to 10. Never tried in the game | [code] [data] [untested] |
 
 ## Tools
 
@@ -278,22 +338,17 @@ game's own backward requests take effect was not tested. We do not claim that ba
 
 ## Open questions
 
-- **Where is the live state, and what writes it back at the unload?** No exe function and no pointer path to the table
-  is known. A pointer path would remove the heap scan. [untested]
-- **What is the second copy of the table?** It might be the in-memory image of the save data. If so, whether the save
-  holds the destroyed or the live states at that moment is unknown. [inference]
-- **Why did the backward requests fail?** The request may have been refused, or ignored, or overwritten later. B25 did
-  not log whether `f131653` ever reported the new state. A probe group in the pattern of the B56 probe (see
-  [Event script groups](event-script-groups.md)) that requests and logs the state would tell. [untested]
-- **Does a forward request work from a script on every object?** The pools' drain at load is one (the game's own
-  reproduce asks for 20, and a new character's pools drained, B49). One live example is not a rule. [inference]
-- **Does the Throne lock work from a saved 20?** Start a save whose Throne objects are at 20 and load the castle with the
-  mod. If the throne still offers the ending, the lock does not work and flag-based guards must carry it. [untested]
-- **Do saved states survive a game restart?** B26 records "the next trip". Quit to the desktop and look again. [untested]
+- **Does the pointer path work with a memory tool?** It comes from the code (section 2). It would save the trainer its
+  scan. [untested]
+- **What is the second copy of the table?** It might be the in-memory image of the save data. It isn't one of the three
+  snapshots, because those pack the id differently. [inference]
+- **Does the Throne lock work from a saved 20?** By the objects' files it should. To see it, start a save whose Throne
+  objects are at 20 and load the castle with the mod. [untested]
+- **Do saved states survive a game restart?** By the save code they do. Quit to the desktop and look again. [untested]
 - **Other objects the same route could set** (levers, breakable walls, other bosses' hazards near fogs): suggested after
   30 Oct, never built. [untested]
-- **Do the idols heal the Fume Knight?** Fight him with all four intact and with all four wedged and log his HP.
-  [untested]
+- **Do the idols heal at the rate the data gives?** By the code, 10 % of maximum HP over 2 seconds, at most every 5 seconds an
+  orb, for the Fume Knight and for you (section 4). Stand hurt near an intact idol and log your HP and the boss's. [untested]
 
 ## Related pages
 

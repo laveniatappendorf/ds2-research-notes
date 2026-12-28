@@ -52,7 +52,7 @@ Commands (`1:` bank) do things, functions (`f`) read state; they are separate na
 
 | Id | Developer name | Meaning here |
 |---|---|---|
-| `1:130481(first, last, 0, title, key guide)` | 【FE】N択ウィンドウの表示 "show the N-choice window" | Opens a list over `PluralSelectMenuParam` ids first..last. The third argument is 0 in every call, Gilligan's and ours (meaning unknown). Title and key-guide ids are ignored on PC. |
+| `1:130481(first, last, 0, title, key guide)` | 【FE】N択ウィンドウの表示 "show the N-choice window" | Opens a list over `PluralSelectMenuParam` ids first..last. The third argument is how far, in metres, the player can walk before the list closes by itself. 0, as in every call (Gilligan's and ours), means the default of 5 m [code, data; not tried]. Title and key-guide ids are ignored on PC. |
 | `1:130482()` | 【FE】N択ウィンドウを閉じる "close the N-choice window" | Acts only while the talk's window tracker is in state 5 (a list). |
 | `f130423()` | 【FE】N択ウィンドウの結果取得 "get the N-choice window's result" | 1 after a pick, 3 = cancelled (Back). It does not say which row. |
 | `f130433()` | 【FE】N択ウィンドウ表示判定 "is the N-choice window shown?" | Non-zero while a list is up. |
@@ -77,8 +77,8 @@ which sets a flag; the talk script closes the window with `1:130482` and speaks 
 | Offset | Field | What the window does with it | Gilligan's row 10 | The mod's rows |
 |---|---|---|---|---|
 | +0x00 | `ladder_unlock_index` | **The label**: the id of the string in `pluralselect.fmg` [live B36c] | 10 (his rows use 10 / 20 / 30) | the row's own id |
-| +0x04 | `soul_cost` | Shown in the confirm window and compared with the player's souls [code; live B51] | 500 | 0 |
-| +0x08 | `esd_event_id` | **The event group started on a pick** [live B36c] | 111095 | 990200 and up |
+| +0x04 | `soul_cost` | Shown in the confirm window ("Pay souls?") and compared with the player's souls [code; live B51]. On YES the game takes that many souls. With too few it says "Insufficient souls" and takes nothing [code; not tried] | 500 | 0 |
+| +0x08 | `esd_event_id` | **The event group started on a pick** [live B36c]. It's looked up as an `EventParam` **row id** in the map the player is in; 0 starts nothing [code] | 111095 | 990200 and up |
 | +0x0C | `global_event_flag` | The row's hide flag [code; live B36c] | 102170 | one flag per row |
 | +0x10 | `Unk04` | 1 = shown while the flag is OFF; 0 = shown while it is ON [code]. All our rows use 1 | 1 | 1 |
 
@@ -87,7 +87,8 @@ Gilligan's three rows have ids 10, 11 and 12 (costs 500 / 3500 / 12000, groups 1
 
 A flag of -1, a flag of 0 and a never-set flag all show their row; a flag that is ON hides it. [live B36c: the four
 test rows "flag -1", "flag 0", "never set" and "costs 1 soul" showed and ran their groups, "flag set on" did not
-show]. The `Unk04` = 0 branch (show while ON) is in the code but no row of ours used it [untested].
+show]. The `Unk04` = 0 branch (show while ON) is in the code but no row of ours used it [code; not tried]. With `Unk04` = 0, a
+row whose flag never comes on is never shown.
 
 ### 4. What one list does, step by step
 
@@ -214,8 +215,10 @@ This is the recipe the Boss Arena uses for a list in the Herald's Talk. The ids 
    them is untested [untested]. Add the question to `mapevent.fmg`.
 5. **Add one `EventParam_<map>` row per row group**, copied from Gilligan's row 111095 with `event_id` changed. Here that
    is `eventparam_m10_04_00_00.param`. The copied row is: `flag_id` 10044000, `Unk0B` 3, `Unk0C` 1, `Unk0D` 5, the rest 0.
-   A load-time group uses a different kind (1 / 0 / 6, flag 0). Whether a menu group needs the 3 / 1 / 5 kind is not known
-   [untested]; copying is what was tested. [data; live B36c]
+   A load-time group uses a different kind (1 / 0 / 6, flag 0). **The 3 is needed:** kind 1 would start the group by itself at every load and
+   after every rest. The other two are a choice. 1 with `flag_id` 10044000 ties the group to that map object, so it only runs in a map that has the object; 0 with `flag_id` 0
+   should do for a group that asks nothing about its owner. In the 5, the 4 lets it run during a cutscene and the 1 is for online play. [code; only the
+   copied row was tried, live B36c]
 6. **Write one event group per row in the NPC's map event script.** Each has the same four states (the first state may
    hold no commands: [Event script groups](../modding-scripts/event-script-groups.md)):
 
@@ -379,20 +382,20 @@ The talk and event scripts are read and written with the project's ESD tools (se
 
 ## Open questions
 
-- **Does a non-zero `soul_cost` take souls?** All the mod's rows are 0. A "costs 1 soul" test row ran, with no reported
-  problem, but nobody measured the player's souls. [untested]
-- **Does the pick group's EventParam kind matter** (3 / 1 / 5 against 1 / 0 / 6)? We always copy 111095's. [untested]
+- **Does a non-zero `soul_cost` take souls?** By the code, yes (27 Dec 2026, `1400c5110` and `140048f60`): YES takes the
+  souls first, then starts the group. A "costs 1 soul" test row ran, but nobody measured the player's souls.
+- **Does the pick group's EventParam kind matter** (3 / 1 / 5 against 1 / 0 / 6)? By the code a pick starts a waiting group of
+  any kind, but a kind 1 or 2 group would also run every time the map loads, so keep 3. We always copy 111095's. [code]
 - **Can a list open from another NPC in another map?** The groups would have to be in that map's event script. [untested]
 - **Walking away with a list up.** The exit tests `f130452() == 19`; 19 was seen live when her menu itself was
   cancelled, never with a list open. The `walk` and `fail` exits have not fired in a live run. [untested]
-- **The third argument** of `1:130481` (0 in every call). The talk code reads it as a number; the list window does not
-  seem to use it. [untested]
+- **The third argument** of `1:130481` is the walk-away distance (27 Dec 2026; see the command table). We've only used 0.
 - **A list with no question before it**, straight from Talk. The four closes should make it work. [untested]
 - **What the player sees.** B36c asked what the window shows for a cost of 0 (a price column?) and whether a 10-row
   page scrolls; the answers were not written down (the test passed). Both are unrecorded.
 - **Is `1:130464` needed**, or is the fix the first three closes alone? It was kept because Gilligan's script does it. [untested]
 - **Is the wait before `open` needed** with the four closes in place? [untested]
-- **`Unk04` = 0** (a row shown only while its flag is ON). The code does it. [untested]
+- **`Unk04` = 0** (a row shown only while its flag is ON). The code does it; we haven't tried it.
 - **A language missing the label ids.** [untested]
 - **Gilligan's route** (a spoken line before the list) as an alternative to the closes. Never needed. [untested]
 

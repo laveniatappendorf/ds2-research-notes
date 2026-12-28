@@ -43,7 +43,12 @@ Images: `cut-infusion-crystals-icons.png` (tool `tools\icon_sheet.py`), `cut-inf
 - A two-tier catalyst: a common five-coloured crystal and a rarer rainbow one (a PvP covenant reward), each perhaps
   setting how strong the infusion is. That would fit the Network Test's WeaponReinforceParam, which has **two**
   element-share blocks where retail has one, the second always double the first (30 / 60 on most weapons, 25 / 50
-  staves, 20 / 40 bells). Not traced in code.
+  staves, 20 / 40 bells). **Read in code on 26 Dec 2026, and the blocks mean something else:** the demo's share function
+  (`FUN_005f9678`) takes an infusion count and **two** infusion types per weapon. Each type adds the first block's share to
+  its element and takes it evenly from the others. With a count of 2 and both types the same, it uses the second (doubled)
+  block once instead. So the demo's code was built for a weapon to hold two attributes, and the doubled block is "the same
+  attribute twice". What the crystals do isn't in this function, so the catalyst idea stays a guess. Whether anything in the
+  demo sets the count wasn't checked.
 - A rainbow is traditionally seven colours in Japanese (七色), and the Network Test has seven attribute stones; what
   the "five colours" stand for is unclear.
 - Whether the Magic Stone took the crystal's art, or both were cut from one source image, can't be dated from the

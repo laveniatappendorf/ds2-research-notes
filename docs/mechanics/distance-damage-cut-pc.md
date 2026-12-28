@@ -35,7 +35,8 @@ in DamageCtrlParam. Modders call it "tip hit", but the code never looks at which
   origin. The attacker is the owner found by FUN_140139a80, which walks bullet to owner; its world transform comes
   from FUN_14040d770, and the target position from vfunc +0x148.
   - If d > [target + 0x40] + 0x35c (a per-target threshold, not identified), then
-    lo = hit[+0xdc] * min and hi = hit[+0xe0] * max (two per-attack scales, not identified);
+    lo = hit[+0xdc] * min and hi = hit[+0xe0] * max (two per-attack scales: 1.0 unless a bow,
+    greatbow or crossbow shot sets them from its SpEffect `1000:6` factors 4 and 5; Hawk Ring 1.075 and Durgo's Hat 1.05 on `min`);
     t = 0 when d <= lo, (d - lo) / (hi - lo) between them, and 1 when d >= hi.
   - Otherwise t = 0. t is stored at record +0x78.
 - Slot 32, FUN_140138d50 (HP damage, stored as hit result +0x34):
@@ -49,6 +50,7 @@ So a straight sword (1.4-2.0 m, -30 %) does full damage up to 1.4 m between the 
 
 ## Not covered
 
+- The attacker / target multipliers of slot 13 have since been read. None is a per-target rule.
 - No counter of targets already hit appears in slots 5 / 10 / 13 / 14 / 32. Several multipliers in slot 13 (see [Najka's damage cuts](najka-damage-cuts.md)) come from
   vfuncs (attacker / target pairs) that were not traced, and the protected getters were not read. So this is "not
   found", not "proven absent".
@@ -56,7 +58,13 @@ So a straight sword (1.4-2.0 m, -30 %) does full damage up to 1.4 m between the 
   full damage. Another did 150 at 1.22 m and 105 (-30 %) at 2.99 m on the same frame. One pair in order, one weapon. A cleaner test: two enemies at the same distance should take the same damage. Moving one enemy past the
   band should cost 30 %.
 - The hitbox-section multipliers (PlayerDamageParam damage_id_followup chains: polearm shaft x0.4625, UGS root,
-  whip sections) are a separate, per-hitbox mechanism and were not traced in code.
+  whip sections) are a separate, per-hitbox mechanism. How the sections work, from the code and params (26 Dec 2026):
+  - An attack makes its hitboxes by following `damage_id_followup` (+0x4) from row to row, all at once (`140316a30`).
+  - `damage_id_origin` (+0x8) is the attack's key in the hit manager's "already hit" list (`1403186a0`, `1403b09d0`, `1403b31d0`).
+    Sections with the same origin id hit a target **once between them**. Of the player chains, 446 share one origin id and 55 don't.
+  - Origin 0 isn't checked against that list, so such a row is only stopped by its own hitbox's list.
+  - When several touch the same target in one frame, only the nearest contact is kept (`1403b3b30`), so that section's multiplier counts.
+  - How long an entry stays in the list wasn't read: it has a countdown, and a negative one never runs out.
 
 ## Related pages
 

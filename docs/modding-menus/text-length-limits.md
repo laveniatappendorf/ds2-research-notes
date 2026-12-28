@@ -52,25 +52,46 @@ is an inference from that assertion and from the 0x7F check in step 3]
 
 **What else shares the limit.** Four more handlers of the same class call the same step-2 function: `FUN_140198720`,
 `FUN_140198920`, `FUN_140198a10` and `FUN_140198f90`. `FUN_140198920` opens a window with a single button label, which
-fits the YES-only ("OK") window `1:130443`. We did not trace which command reaches which handler, so "every window of
-the class takes 127 characters" is [inference from shared code]. Three more functions use the same string routine
+is the YES-only ("OK") window. The command table in `140461f20` gives the commands (26 Dec 2026) [code]:
+
+| Command | Developer name | Handler |
+|---|---|---|
+| `1:130441` | show the YES/NO window | `1401987f0` |
+| `1:130443` | show the YES-only window | `140198920` |
+| `1:130447` | show the event window | `140198720` |
+| `1:130491` | show the gesture window | `140198a10` |
+| `1:130493` | open the network message window | `140198f90` |
+
+All five store their text with the same function, so all five take 127 characters [code]; only the YES/NO window was
+tried over the limit. Three more functions use the same string routine
 (+0xef700, +0x2e6e60, +0xb13040); we did not look at them.
 
 **The `kind` forms.** `kind` 1 and `kind` 2 (a number, an item name in the text; see [YES/NO windows](yes-no-windows.md))
 first format the text into a 128-element buffer on the stack, then assign the result. In the code, form 1 formats a
 number into the text and form 2 looks a name up in a second text table first, which fits the YES/NO page's reading
 of `kind` 1 and 2 (that this byte is the `kind` argument is itself an inference). What happens if the formatted
-text is longer than the buffer was not read to the end. [code; open question]
+text is longer than the buffer depends on where it runs out (`1408359a0`). If it runs out in the ordinary letters, the text is cut at 127. If the inserted
+name fills the last place, no end mark is written, the length then counts past 127 and the same "string too long" crash should follow.
+So keep these under 127 with the longest name in them. [code; not tried in the game]
 
-**`[ChrName]`.** When a count in the command's arguments is positive, the window code replaces the literal token
-`[ChrName]` with the player's name. The replace routine has the same 127 check, so a text that holds the token must stay
-under the limit with the name in it. Which argument sets the count was not traced; the mod never uses the token. [code]
+**`[ChrName]`.** This is an NPC's name, not the player's. The command's last optional argument is an `npcmenu.fmg` text id;
+when it's above 0, the window code replaces the literal token `[ChrName]` with that text (`FUN_140198270`). It's argument 6 of
+`1:130441`, 7 of `1:130443` and 4 of `1:130447` and `1:130493`. The replace routine has the same 127 check, so a text that holds
+the token must stay under the limit with the name in it. The mod never uses the token. [code]
 
 ### What the check does not look at
 
 The check counts characters. It does not look at lines or at width. Layout happens after the text is stored, in the
-front-end window code we did not read, so what the game does with a very wide or a very tall text is not known from the
-code (see Open questions). The mod's limits on lines and width come from what was shown on screen, not from the exe.
+front end's text field code (`140b6d480`, `140f36ef0`). [code; not tried in the game]
+
+- **Too wide:** each field has a wrap flag in its layout record. With it on, the line breaks before the first letter that would pass the box, even
+  in the middle of a word. With it off, the line runs on past the box, or scrolls if the field allows that.
+- **The YES/NO window doesn't wrap.** All four text fields in its layout file (`l80_01_window.flo` in `menu/99.febnd.dcx`) have the flag off, and the text is
+  probably centred, so a line that's too wide should stick out on both sides. Its message box is 975 x 122 layout units, about twice as wide as
+  our widest line needs (see "From pixels to layout units"). The event message, talk and network message windows do wrap. [code and data, 27 Dec 2026; not tried in the game]
+- **Too tall:** the layout doesn't check the bottom of the box, so extra lines carry on below it. Whether the drawing cuts them off wasn't read.
+
+The mod's limits on lines and width come from what was shown on screen, not from the exe.
 
 ### Counting characters
 
@@ -78,8 +99,10 @@ code (see Open questions). The mod's limits on lines and width come from what wa
 - A line break is one unit: it is stored as 0x000A in the `.fmg` string area (checked on an English `mapevent.fmg`). [data]
 - `len(text.encode("utf-16-le")) // 2` in Python gives the number, line breaks included.
 - The length limit is a property of the window, not of the `.fmg` file. The game's own `mapevent.fmg` holds texts of
-  136 and 132 characters (ids 4012, a stamina tip, and 2304, a covenant text), so they must reach the screen by another
-  window. We did not trace how. [data; inference]
+  136 and 132 characters (ids 4012, a stamina tip, and 2304, a covenant text), too long for these windows. We found nothing that shows
+  them: no 4-byte number in PC Scholar's regulation params that fits as a link to them, and no script that uses them as a text. The two numbers
+  do appear in one event script each (m10_23 and m20_11), but as enemy spawns with the same id. The map files and texts whose id is worked out in the code
+  weren't searched, so they may be unused or shown some other way. [data, 27 Dec 2026]
 
 ### How the three measures lined up in B41
 
@@ -125,10 +148,21 @@ def width(line: str, adv: dict[int, int]) -> int:
     return sum(adv[ord(c)] for c in line)        # KeyError = a glyph the font lacks
 ```
 
-Two things the numbers do not tell you. First, we measured everything in `FeFont_Big`; that the YES/NO window draws in
-that font was never checked [inference]. The title label's behaviour in B48 matched the numbers (266 px fitted, 353 px
-wrapped), which is some support. Second, the window may scale the text; a pixel count is only meaningful against what
-has been seen on screen.
+### From pixels to layout units
+
+**The YES/NO window draws in `FeFont_Small`, not `FeFont_Big`.** All four text fields in its layout file use font number 2, with letters of size 20
+or 22. The game loads `FeFont_Small` as number 2 and `FeFont_Big` as number 3 (`1405049a0`). Our pixel widths were all measured in `FeFont_Big`,
+so they compare lines with each other but aren't the width on screen. [code and data, 27 Dec 2026; not tried in the game]
+
+A line's width in layout units is the sum over its letters of (space before + advance), times the letter size, divided by the font's own height.
+The space before is at record `+10`, the advance at `+14`, and the height is the 16-bit number at `+8` of the `.ccm` (English: 28 for Small, 41 for Big).
+Kerning and the field's letter spacing come on top (`140f36640`, `140832860`).
+
+Measured that way at size 22, without kerning, the mod's window texts come to 0.57 to 0.72 units for each `FeFont_Big` pixel, depending on the letters and
+the language. A 759 px line is then at most about 550 units, in a box of 975. So 759 px is well inside the box, and by the sums
+a line of about 1,350 px would still fit. [worked out from the files; not tried in the game]
+
+Which font the title label uses wasn't checked. Its 266 px and 353 px (B48) only compare its own texts with each other.
 
 ### Limits the mod keeps, and what each rests on
 
@@ -183,7 +217,8 @@ The first list the project wrote on 8 Nov ("zh lacks 篝; it, es, ru lack « »;
 own texts ran into. The table above is the full probe set measured on 17 Nov. [data] English also lacks « » and „; the
 Latin-script fonts other than Portuguese lack the dashes.
 
-What the game does with a missing glyph (a blank, a box, nothing) was **not seen**: the mod never shipped one. [untested]
+What the game does with a missing glyph was **not seen**: the mod never shipped one. By the code the letter is skipped: nothing is drawn and the letters
+around it close up (`140f36220`). [code; not tried in the game]
 Treat a gap as a bug until you have looked.
 
 Names are not translated by the mod: boss, item, place and weapon-type names come from the game's own files in each
@@ -291,7 +326,7 @@ Tags: `[live Bxx]` seen in the game; `[code]` read in the exe; `[data]` read in 
 | The window's string has a fixed 128-element buffer | code | destructor `FUN_140198600` (+0x198600) |
 | The same routine is reached from the YES/NO handler | code | `FUN_1401987f0` -> `FUN_140198270` -> `FUN_1400efa30`; return addresses +0x19882a and +0x198326 |
 | Four sibling handlers share the text-store step | code | +0x198720, +0x198920, +0x198a10, +0x198f90 |
-| Which command reaches which sibling | not traced | open |
+| Which command reaches which sibling | code | jump table +0x46db80, byte map +0x46dc34 (commands from 130307) |
 | The replace routine for `[ChrName]` has the same 127 check | code | `FUN_14019aa50` (+0x19aa50) |
 | Width and line count are not checked in this path | code (this path only) | the same functions |
 | `kind` 1 and 2 format into a 128-element stack buffer first | code | `FUN_1401984c0` (+0x1984c0) |
@@ -300,7 +335,7 @@ Tags: `[live Bxx]` seen in the game; `[code]` read in the exe; `[data]` read in 
 | Newline is one UTF-16 unit | data | an English `mapevent.fmg` |
 | Glyph advance is at record +14 of the `.ccm`; header fields | data | `FeFont_Big.ccm`, English and Chinese |
 | The glyph gaps in the table | data | fonts of the 11 PC languages, 17 Nov |
-| What the game draws for a missing glyph | not seen | open |
+| A missing glyph is skipped and takes no width | code | `140f36220`; not seen in the game |
 | 266 px fits the title label, 353 px wraps | live | B48 |
 | 571 px row shown fine | live | B36c |
 | Japanese limit 673 px | data, estimated with the Chinese font's advances | `tools/japanese.py` |
@@ -326,14 +361,14 @@ All in the project's `tools/` folder.
   [untested]
 - **Which windows share it?** Trace the dispatcher from command id to handler for `1:130443` (OK) and the event-message
   window. The handlers share the store step, so the limit very probably holds. [untested]
-- **What a too-wide line does.** Does the YES/NO window wrap, clip, or grow? We never made one wider than 759 px. The OK
+- **What a too-wide line does.** By its layout file the YES/NO window doesn't wrap; whether the drawing clips the line wasn't read. We never made one wider than 759 px. The OK
   windows took 808 px. A live test with one line at 800, 900 and 1 000 px would settle whether 759 is a real edge.
   [untested]
-- **What a missing glyph draws,** and whether the front end uses `FeFont_Big` for the YES/NO window. [untested]
-- **The formatted forms.** What happens when a `kind` 1 or 2 text formats to more than 127 characters. [code, not read to
-  the end]
+- **Whether the front end uses `FeFont_Big` for the YES/NO window.** Answered 27 Dec 2026: no, it uses `FeFont_Small`. [code and data] A missing
+  glyph is skipped, by the code. [untested]
+- **The formatted forms.** By the code a `kind` 1 or 2 text over 127 characters is cut or crashes the game (see "The `kind` forms"). [untested]
 - **How the game shows its own 132- and 136-character texts** (mapevent 2304, 4012), which is longer than the window
-  limit. Another window, with another string? [inference]
+  limit. Nothing found that shows them (see "Counting characters"). [data, 27 Dec 2026]
 - **Japanese in the game,** and the title label in other languages. Both only measured. [untested]
 - **Other users of the string type.** Three more functions call the same assign routine. If any is a window or a menu
   you can put text into, it shares the 127 limit. [untested]

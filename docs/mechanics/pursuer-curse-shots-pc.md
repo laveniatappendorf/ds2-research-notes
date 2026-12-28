@@ -58,8 +58,8 @@ and the damage, bullet and behaviour rows match field for field). The author's f
 - **The absorption after a grab runs only if the grab catches.** In the close, mid and long range routines (PS3 names
   近距離 / 中距離 / 遠距離; PC `g2147483618` / `g2147483619` / `g2147483623`), state s13 runs attack 13. If target
   state 13 passes (`f5050(13)`, 目標の状態と比較 "compare the target's state") while it runs, the script goes to
-  routine 特殊効果：吸魂 "special effect: soul absorption" (PC `g2147483627`). Reading target state 13 as "caught by
-  this grab" is an inference. It isn't labelled anywhere, but it fits the routine names in both builds.
+  routine 特殊効果：吸魂 "special effect: soul absorption" (PC `g2147483627`). Target state 13 is "held in a
+  grab": the exe tests the held-in-a-grab byte, status +0x298 (`140426d00`, read 26 Dec 2026). It doesn't say whose grab.
 - **The absorption** waits until the current attack animation has finished (`f5001`, 攻撃中か "is attacking"). Then:
   - if flag 3 isn't 38: SpEffect 93180010 on (5281, 特殊効果発動), flag 3 = 38, weapon slot 1 (5210, 装備武器切り替え);
   - if flag 3 is 38: SpEffect 93180010 off, 93180020 on, flag 3 = 39, weapon slot 2.
@@ -74,7 +74,7 @@ and the damage, bullet and behaviour rows match field for field). The author's f
 The range routines pick the grab on a 1-100 roll (slot 0): **71-100** when you're within 5 m, **71-100** at 5-12 m,
 **61-65** beyond 12 m. Read this way the picks tile 1-100 exactly (close: 1-10, 11-25, 26-35, 36-50, 51-70, 71-100).
 Each grab pick also needs flag 0 to be 39 (the boss's STEP3) or 46 (the "normal fight" mode), plus `f5091(13)` and
-`f5093()`, which weren't decoded. When those fail, the routine rolls again.
+`f5093()`. The developers call them "the action can be done" and "the target can be thrown"; what sets the first wasn't read. When those fail, the routine rolls again.
 
 After each of his actions, one of three routines checks for a shot. They're the same check in three places: the
 logic's `g10` s7 / s3 for the Forest boss, behaviour `g2147483622` (下位：STEP行動（通常戦）) for mode 100, and the
@@ -147,7 +147,7 @@ the castle pair is which wasn't read.
   is also think 120's own mode; no spawn uses think 120.
 
 **Start-up, and what the table assumes.** The logic's start-up (上位：起動設定, `g2147483644`) has several branches,
-chosen by functions that weren't decoded (`f5065`, `f5903`, `f5909`, `f7091`, `f7092`). Only one branch (s6) uses the
+chosen by functions whose answers weren't followed: `f5065` ("in the start-up state"), `f5903` and `f5909` (the spawn's event flags), `f7091` and `f7092`. Only one branch (s6) uses the
 think id. It sets flag 0 to 46 / 47 / 48 / 49 for think 100 / 110 / 120 / 130 and resets flags 1-3 to 37. For think
 110 and 130 it then holds until the equipped weapon slot is no longer 0 (`f5100`). Only the absorption changes the
 weapon slot, so the start-up waits for the opening absorption, which supports the "begins at 38" rows. The table
@@ -229,8 +229,8 @@ closes to 10 m (its `arg2` and `arg1`), then calls the library routine `g2147483
   the state waits for the count to rise (on to the next state) or the attack to end.
 - In s4-s6, once 0.5 s of state time has passed (game seconds) and while he isn't blade-dashing (`f5013() != 1`,
   ブレードダッシュ中か), `5208` also fires on any of: distance to you over 10 m (`f7001`, 目標との距離); angle to you
-  over 120° (`f7002`, 目標との角度); your state 7, 13 or 14 (`f5050`; values not decoded, though section 3 reads 13 as
-  "caught by the grab"); he isn't on the navmesh (`f5643() != 1`).
+  over 120° (`f7002`, 目標との角度); your state 7, 13 or 14 (`f5050`: down after a knockdown, held in a grab, or holding
+  someone in one); he isn't on the navmesh (`f5643() != 1`).
 - s6's roll guards a link to a fourth part. None of his combos has one, so it does nothing here.
 
 **Which part each roll lands in** rests on reading `f5008` as 1 during the first part. Confirmed in code on 17 Dec 2026: `140424fc0` returns the attack step

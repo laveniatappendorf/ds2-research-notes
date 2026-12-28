@@ -49,7 +49,7 @@ Stored little-endian, `m<aa>_<bb>` becomes the four bytes `{00, 00, bb, aa}`: [c
 | m50_37 (Eleum Loyce) | `00 00 25 32` | A8 |
 
 Defaults the game writes itself (`FUN_140040060`): `{m10_02, 2, 0}` for a new game (the start of Things Betwixt) and
-`{m10_04, 0, 4650}` when the player is first sent to Majula. [code]
+`{m10_04, 0, 4650}` as the end credits close (`FUN_140059a60`, class FeOperatorEndroll). [code]
 
 To write it from outside the game (this is what `tools/arenalib.py` does):
 
@@ -75,12 +75,32 @@ Two functions turn the record into a warp. They agree on the three kinds but dif
 | `FUN_140184660` (RVA `+0x184660`) | wrapper `FUN_140452200` | kind 0 -> `FUN_1401843b0` (type 3; it looks up the **bonfire's own map** from the save's bonfire list); kind 1 -> `FUN_140184610` (type 4); anything else -> `FUN_1401845c0` (type 2). Two special cases: the exact record `{m20_21, 1, 1700000}` goes straight to a type-4 warp, and if neither bonfire 4650 (Majula) nor 2650 has its lit bit set, the record is ignored and the warp goes to the start of m10_02 (Things Betwixt) |
 | `FUN_14044ed40` (RVA `+0x44ed40`) | `FUN_14044fde0`, `FUN_1401be677` | kind 0 -> a type-3 warp whose map field is the **stored map** and whose bonfire field is the stored id; kind 1 -> type 4; kind 2 -> type 2. It first checks the stored map id against a table at GameManagerImp +0x38 and, if it is not found, or the kind is not 0, 1 or 2, replaces the whole record with the default `{m10_02, 2}` (`FUN_14039a9a0`) |
 
-Which of the two serves the death respawn, the Darksign, the Bone and the Feather was not traced. Live, all four
-behaved the same way (A4, B50c, B54). [code] [inference]
+A death uses the second and the items use the first (read on 27 December 2026). [code]
+
+- **Death:** `FUN_14044f6d0` -> `FUN_140191df0` queues result event 1 -> its ResultEventParam row (100 or 199) has 2 in
+  byte +0x03 -> `FUN_14018ffcf` -> `FUN_140190920` -> `FUN_14044fde0` -> `FUN_14044ed40`.
+- **Darksign, Homeward Bone, Aged Feather and the Homeward miracle:** all four effects are `WarpPlayer` with bonfire -1,
+  run by `FUN_14014c370` -> `FUN_140452200` -> `FUN_140184660`.
+- **Loading a save:** `FUN_1401be677` uses `FUN_14044ed40` when the saved place can't be used.
+
+Live, all four behaved the same way with a valid record (A4, B50c, B54). The code says they part when the record's map and
+bonfire don't match, or when neither Majula's bonfire nor 2650 is lit.
 
 The second function explains A4. With the stored map left at the Forest and the id changed to Majula's bonfire, a
-type-3 warp asks the Forest to load and then waits for a bonfire that is not in it. That is the endless loading screen
-with the bonfire animation, retrying about every 30 s. [inference, from A4 and the code; the death path was not traced]
+type-3 warp loads the Forest and looks for that bonfire among the loaded ones. When it isn't there, the game doesn't wait
+for it: it puts the player at the map's zero point (0, 0, 0). [code: `FUN_1401c3c60`] The endless loading screen with a flash about
+every 30 s is then most likely the player falling, dying and being sent to the same place again. That's what happened
+when a bonfire was moved to a spot under the floor ([Moving a bonfire](moving-a-bonfire.md)). [inference]
+
+**If the stored bonfire isn't in the game any more** (a mod's bonfire, with the mod removed): [code, not tried]
+
+| Way back | What happens |
+|---|---|
+| Darksign, Homeward Bone, Aged Feather, the Homeward miracle | the game can't find the bonfire's map, so you go to the start of Things Betwixt |
+| Death | the stored map loads and you're put at its zero point, as in A4 |
+| Loading the save | normally you come back where you left the game, so nothing goes wrong until you die |
+
+So use a Darksign or rest at another bonfire before dying.
 
 The lit bit in the first function is bit 0 of the level byte in the bonfire list ([Bonfire lit state](bonfire-lit-state.md)):
 `FUN_14017c2a0` returns `byte & 1`. [code]
@@ -89,17 +109,17 @@ The lit bit in the first function is bit 0 of the level byte in the bonfire list
 
 | Event | Record afterwards | How we know |
 |---|---|---|
-| Rest at a bonfire (lighting one probably too) | `{bonfire's map, 0, bonfire id}` | A5: a rest set `{m10_27, 27650}`. `FUN_1401caf50` and `FUN_1401cb950` call the setter with a bonfire object's map and id; which of them is the rest and which the lighting was not separated [live A5] [code] |
+| Rest at a bonfire (lighting one probably too) | `{bonfire's map, 0, bonfire id}` | A5: a rest set `{m10_27, 27650}`. `FUN_1401caf50` and `FUN_1401cb950` call the setter with a bonfire object's map and id; the first is the lighting, the second the rest [live A5] [code] |
 | Bonfire travel menu | `{bonfire's map, 0, bonfire id}`, **at once, before any rest** | A8, B10 (17:09:55). `FUN_14017fdb0` queues the type-3 warp, then calls the setter [live A8, B10] [code] |
 | `1:132141(<location>)` | `{the map the script runs in, 1, location}` | B19 (`{m40_03, 1, 400004}`), B38 (`{m10_04, 1, 200000}`), B44 [live] |
-| New game / first arrival in Majula | the two defaults above | [code] |
+| New game / end credits | the two defaults above | [code] |
 | Remote bonfire warp (trainer, cheat table) | **unchanged** | A3 correction: three warps left it alone. The wrapper (`FUN_140452140`) builds the warp and queues it; it never calls the setter [live A3] [code] |
 | `1:132125` script warp | **unchanged** | B38 / B39: a whole 39-fight run of script warps left Majula's record in place [live] |
 
-The setter is `FUN_14044fe30` (RVA `+0x44fe30`). It writes the three ints, and has one special case (below). Its four
-direct callers are the travel-menu warp, the two bonfire-object handlers and the new-game defaults. [code] How the
-script command `1:132141` reaches the record was not traced: a second look found no call to this setter from the
-command handlers [code, 17 Nov; open].
+The setter is `FUN_14044fe30` (RVA `+0x44fe30`). It writes the three ints, and has one special case (below). A search of
+the exe for direct calls finds five: the travel-menu warp, the two bonfire-object handlers, the new-game defaults, and
+the script command `1:132141` (the call is at `14046810c`; it passes the script object's own map, kind 1 and the
+location). Ghidra hadn't disassembled that last one, which is why an earlier look missed it. [code, 27 Dec]
 
 Developer names of the script commands (from the `.edd` files): `1:132141` 【マップ】リトライポイント設定 ("[map] set
 retry point"), `1:132125` 【マップ】プレイヤーをポリ劇ワープ ("[map] warp the player (polygon-drama warp)"), `1:132121`
@@ -124,8 +144,11 @@ never runs again). [data] The condition, as the script lists it:
 
 [data] The AND / OR reading of the condition groups is ours. [inference]
 
-The game treats `{m20_21, 1, 1700000}` specially in three places: the setter (it also copies location data into a
-player-data object; the effect was not tested), the respawn builder `FUN_140184660`, and the save-slot header. [code]
+The game treats `{m20_21, 1, 1700000}` specially in three places: the setter, the respawn builder `FUN_140184660`, and the
+save-slot header. The setter also writes that point over your last five safe positions, which the game notes as you walk
+(each at least 0.3 m from the last). A save stores the oldest of the five as the place you come back to. So a quit straight
+after the event should bring you back at that point instead of where you stood. [code: `FUN_14019e560`, `FUN_14019e620`,
+`FUN_1402e3fc0`; not tried]
 
 Why it matters for an arena: any save that kills Aldia (or Nashandra without Aldia's conditions) with 221000093 off gets
 this record, and anything that then rewrites only the map and the id leaves the kind at 1. See the 4 Nov death loop below.
@@ -336,15 +359,14 @@ bonfires (B54, B55). [live B50c]
 
 ## Open questions
 
-- Which of the two builders serves the death respawn, and which the Bone, Darksign and Feather? Live they behave the
-  same. [untested]
+
 - Kind 2 has never been written live. The code says it warps to the start of the map. [untested]
 - The record flipped to Majula once on 28 Oct with no known rest (A3, 14:48:55). Cause unknown.
 - What happens to a save whose record names a mod-only bonfire (3650, 10685, or a moved bonfire's arena) when the mod is
-  removed? The warp queue replaces a warp whose map is unknown by the start of Things Betwixt, but the other builder may
-  wait for a bonfire that is not there, as in A4. The README warns against loading an arena save without the mod.
-  [untested] See [Saves and installs](../modding-scripts/saves-and-installs.md).
-- What does the setter's extra copy for the Throne record do to the player data? [untested]
+  removed? Read from the code on 27 December 2026: see the table under "What kind means to the game". A death is the bad case. The
+  README warns against loading an arena save without the mod. [untested] See [Saves and installs](../modding-scripts/saves-and-installs.md).
+- The setter's extra copy for the Throne record overwrites your last five safe positions (read 27 December 2026). Whether a quit
+  right after the event brings you back at that point hasn't been tried.
 - The Darklurker's return hole (region 401000) was never checked as an exit during the fight, because the design changed
   after B19. [untested]
 - On a fresh character who has not lit Majula (bonfire 4650) or bonfire 2650, the builder ignores the record. Does an
