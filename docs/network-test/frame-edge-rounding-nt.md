@@ -221,6 +221,7 @@ Network Test's hits to the counter (inferred).
   earlier or the hitbox was gone.
 - **Live, 27 Dec 2026 (L109 run A1, PC Scholar, one attack):** with the i-frames ending right after the last touch, 10 of 10 hit; one game frame later, 0 of 10. The blade was at least
   48 cm clear and its contact entry already gone, which fits this code and rules out Havok still holding the contact. The Old Knight with the ultra greatsword gave the same (run K1: 10 of 10, 0 of 10).
+- **The cause, shown live 28 Dec 2026 (L109 part E, PC Scholar, the Old Knight's move 13):** with the list changed so that no late report can be sent, 0 of 11 hit; unchanged, 25 of 25. Written up in [Late hits](../mechanics/late-hits-pc.md).
 - **Inferred:** that this is also the cause of the two old hits.
 
 This costs the defender. It doesn't give the lost frame back.
@@ -228,8 +229,8 @@ This costs the defender. It doesn't give the lost frame back.
 **The Network Test differs here.** Its version (`00aad420`) also checks that the contact is still live before saying "still
 touching" (`00aad5a8`-`00aad5b4`). PS3 v1.00 (`00cbe910`) has no such check at that place, and nor does PC Scholar. So retail
 may be slightly less forgiving on this point. One caution: all three also send a "stopped touching" report in the
-same update. We found nothing in the parts of PC's hit manager we read that ignores it, and couldn't read enough of the Network
-Test's to tell. So late hits may still be possible there.
+same update. On PC that report alone is enough to hit: its hit manager drops the report's type before it builds a hit (code, 28 Dec 2026). The Network
+Test's hit manager (`00691b60`) doesn't decompile past its first part, so we can't tell. Late hits may still be possible there.
 
 **Overlapping windows (code).** The roll's fixed window (110100, to 0.133 s) and its Agility window (110300, from 0.1 s) raise the
 same counter. The overlap leaves no gap and sets a floor of four frames at 30 fps. It doesn't cover the end of the Agility window, so it can't

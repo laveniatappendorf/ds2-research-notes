@@ -240,6 +240,33 @@ end of N-1" (what the step at N sees):
 - **The same on a second enemy, 27 Dec 2026 (L109, run K1).** Old Knight with the ultra greatsword (EnemyParam 330010, attack 13, hitbox 133001310), same method and build: i-frames
   ending right after the last touch, **10 of 10** hit (blade 33-42 cm clear, contact entry gone); one game frame later, **0 of 10** (93-132 cm clear).
 
+- **All of this in one place:** [Late hits](late-hits-pc.md).
+- **There are two late reports, not one (code, 28 Dec 2026).** When a contact ends, `140bdd280` sends "still touching" and then "stopped touching" in the same update. The hit
+  manager (`1403b1870`) drops the report's type when it copies it (from `+0x10` on), before it builds any hit, so all three kinds, "started", "still" and "stopped", count as a touch. Either late report
+  is enough.
+- **The hit list is the cause (live, 28 Dec 2026, L109 part E).** PC Scholar at about 60 fps, one attack (the Old Knight's move 13, 133001310), a standing player with i-frames held and dropped
+  by the tool. On the last frame the blade touched, the tool changed the hitbox's contact list and nothing else about the attack:
+
+  | Change | Hit on the next frame |
+  |---|---|
+  | none | 25 of 25 |
+  | "still touching" switched off (`+0xC8` = 0), so only "stopped touching" is left | 10 of 10 |
+  | contacts' flags cleared (`+0x3F`, `+0x41`) | 11 of 11 |
+  | new contact points refused (hitbox mask `+0x10` = 0) | 12 of 12 |
+  | flags cleared **and** new points refused, so no late report can be sent | **0 of 11** |
+
+  - The blade was 29 to 95 cm clear each time. In 2 more tries of the last row one body part's flags weren't cleared in time, and both hit: one listed part looks to be enough.
+  - Clearing the flags alone doesn't help because Havok hands over new points at the start of the next step ([contact margin](contact-margin-pc.md)), which sets them again. That reason is from code; the last
+    two rows fit it.
+  - Not covered: other attacks, 30 fps, other builds. Real rolls gave the same late hit (above), but the list wasn't changed in those.
+- **Drawn touch to damage (28 Dec 2026, from the L109 and L120 logs, about 60 fps).** "Drawn" is worked out from the hitbox's target and the hit model's next position, not read off video.
+  - Late hits: all 30 clean ones (Alonne 10, Old Knight 10, real rolls 10) lost HP **2 frames after the last drawn touch**, 1 after the last physics touch.
+  - Hits on a standing player with no i-frames (runs A0 and K0b): 33 of 38 lost HP 1 frame after the first drawn touch, 5 lost it 2 after. Shallow first contacts explain a wait like
+    that ([contact margin](contact-margin-pc.md)); these 5 weren't checked one by one.
+  - This is the HP value in memory. When the bar on screen moves wasn't checked.
+- **At 30 fps (code, not tested).** The hit list, the physics step and the hit manager each run once per update, whatever its length, so the late hit should still be one update: 1/30 s, or
+  two 60 fps frames. At 120 AGL that leaves 15 safe updates of 16 for a roll.
+
 **5. Start of roll (checked 2026-11-07, same logs, 46 windows, all 15 frames; counter 1,1,1,2,2,2,1 x 9):**
 - No HP drop on any frame with the counter on, and no extra protected frame before it: the counter is used as is.
 - The first counter frame protects: run 6 roll 72272, knight hitbox h829 appeared 0.46-0.50 m inside the player on the
@@ -301,9 +328,8 @@ Not checked: what the damage code does with two hits on one target in the same f
   drawn-contact frame.
 - **What keeps a contact listed one frame after separation is the game's own hit list (code, 26 Dec 2026).** `140bdd280` sends
   "still touching" for each listed contact *before* it checks whether the contact has ended, so an ended one is reported once
-  more, then removed. Havok's side isn't needed to explain it.
-- Why 31617 / 31750 / 72761 hit a frame after the physics touch; what keeps a contact listed one frame after
-  separation (the PXBullet hit list FUN_140bdd280 or Havok's contact persistence). Possibly one cause: the hit list
+  more, then removed. Havok's side isn't needed to explain it. Shown live 28 Dec 2026 (section 4).
+- Why 31617 / 31750 / 72761 hit a frame after the physics touch. Possibly one cause: the hit list
   being a frame stale.
   - Likely explained since (18 Nov) by [contact margin](contact-margin-pc.md): Havok reports a shallow first contact
     one frame late. Not re-checked, because these hits were measured on the ragdoll, not the hit model.

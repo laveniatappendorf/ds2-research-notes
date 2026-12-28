@@ -302,8 +302,8 @@ Tool: `Research\DS2 Scholar PC\tools\timeact_step_sim.py breakpoints`.
 counts above are how long the game's i-frame counter is up. Whether a hit lands also depends on the parts around it:
 
 - **A touch on the last protected frame can land on the next one.** In the 6 Nov logs, 2 of 12 hits did, while the hitbox was still
-  there. Three more turned up in later logs (Sir Alonne, blade 0.23 to 0.91 m clear). Likely cause, read in code: when a contact ends, the game reports "still touching" for one more
-  update (`140bdd280`), and that is judged with the new update's i-frames.
+  there. Three more turned up in later logs (Sir Alonne, blade 0.23 to 0.91 m clear). The cause, shown live on 28 Dec 2026 for one attack: when a contact ends, the game reports
+  it for one more update (`140bdd280`), and that is judged with the new update's i-frames. See [Late hits](late-hits-pc.md).
   **Tested on its own on 27 Dec 2026** (L109; PC Scholar, one attack (Sir Alonne, 168000420), standing still, i-frames held on and dropped by a tool, about 60 fps): when the i-frames ended right after the blade's last touch it hit 10 times out of 10,
   though the blade was already 48-80 cm clear. One game frame later, 0 out of 10. A second enemy, the Old Knight with the ultra greatsword, gave the same 10 of 10 and 0 of 10. So against an attack that is still out, the last protected game frame doesn't fully protect you: at
   120 AGL that makes about 30 fully safe game frames out of 31. **Measured with real rolls the same day** (L120; PC Scholar, 120 AGL, about 6 % load,
